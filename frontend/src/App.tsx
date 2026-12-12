@@ -1,0 +1,141 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { ProtectedRoute } from "./components/layout/ProtectedRoute";
+import { AuthProvider } from "./lib/auth";
+import { LocaleProvider } from "./lib/locale";
+import { AssessmentPage } from "./pages/AssessmentPage";
+import { CareersExplorerPage } from "./pages/CareersExplorerPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { EcosystemPage } from "./pages/EcosystemPage";
+import { GapAnalysisPage } from "./pages/GapAnalysisPage";
+import { GovernancePage } from "./pages/GovernancePage";
+import { LandingPage } from "./pages/LandingPage";
+import { LoginPage } from "./pages/LoginPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
+import { PlacementPage } from "./pages/PlacementPage";
+import { PlannerPage } from "./pages/PlannerPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { ProjectsLabPage } from "./pages/ProjectsLabPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { RoadmapPage } from "./pages/RoadmapPage";
+import { TaxonomyAdminPage } from "./pages/TaxonomyAdminPage";
+
+export default function App() {
+  return (
+    <LocaleProvider>
+      <AuthProvider>
+        <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/onboarding"
+            element={
+              <ProtectedRoute>
+                <OnboardingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/assess"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <AssessmentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/gaps"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <GapAnalysisPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/roadmap"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <RoadmapPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/planner"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <PlannerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/taxonomy"
+            element={
+              <ProtectedRoute>
+                <TaxonomyAdminPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/careers"
+            element={
+              <ProtectedRoute>
+                <CareersExplorerPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/projects"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <ProjectsLabPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placement"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <PlacementPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ecosystem"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <EcosystemPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/governance"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <GovernancePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </LocaleProvider>
+  );
+}
