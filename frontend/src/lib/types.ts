@@ -4,6 +4,7 @@ export interface User {
   full_name: string;
   role?: string;
   is_active: boolean;
+  email_verified?: boolean;
   onboarding_completed: boolean;
   created_at: string;
 }

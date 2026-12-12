@@ -6,12 +6,16 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { Input, Textarea } from "../components/ui/Input";
-import { ApiError } from "../lib/api";
+import { ApiError, apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { CAREER_OPTIONS } from "../lib/types";
+import { CAREER_OPTIONS, type CareerSummary } from "../lib/types";
 
 export function ProfilePage() {
-  const { profile, saveProfile, logout } = useAuth();
+  const { user, profile, saveProfile, logout } = useAuth();
+
+  const [careerOptions, setCareerOptions] = useState<Array<{ slug: string; title: string }>>(
+    CAREER_OPTIONS.map((c) => ({ slug: c.slug, title: c.title }))
+  );
 
   const [fullName, setFullName] = useState("");
   const [college, setCollege] = useState("");
@@ -25,7 +29,21 @@ export function ProfilePage() {
   const [interests, setInterests] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiRequest<CareerSummary[]>("/api/v1/careers", {}, { skipAuth: true })
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setCareerOptions(rows.map((r) => ({ slug: r.slug, title: r.title })));
+        }
+      })
+      .catch(() => {
+        // Keep default CAREER_OPTIONS fallback if catalog request fails
+      });
+  }, []);
 
   useEffect(() => {
     if (!profile) return;
@@ -68,6 +86,23 @@ export function ProfilePage() {
     }
   };
 
+  const handleResendVerification = async () => {
+    setResendingVerification(true);
+    setError(null);
+    setVerificationNotice(null);
+    try {
+      const res = await apiRequest<{ message: string }>("/api/v1/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({}),
+      });
+      setVerificationNotice(res.message);
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : "Could not resend verification email.");
+    } finally {
+      setResendingVerification(false);
+    }
+  };
+
   return (
     <AppShell>
       <div className="mx-auto max-w-3xl space-y-6">
@@ -78,18 +113,44 @@ export function ProfilePage() {
               Update your academic background, weekly learning pace, or target career track.
             </p>
           </div>
-          {profile?.onboarding_completed ? (
-            <Badge tone="primary">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Profile complete
-            </Badge>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {user?.email_verified ? (
+              <Badge tone="primary">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Email verified
+              </Badge>
+            ) : (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={resendingVerification}
+                onClick={() => void handleResendVerification()}
+              >
+                Resend verification email
+              </Button>
+            )}
+            {profile?.onboarding_completed ? (
+              <Badge tone="primary">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Profile complete
+              </Badge>
+            ) : null}
+          </div>
         </div>
 
         <Card>
           {error ? (
             <div className="mb-4">
               <ErrorBanner message={error} onDismiss={() => setError(null)} />
+            </div>
+          ) : null}
+          {verificationNotice ? (
+            <div
+              role="status"
+              className="mb-4 flex items-center gap-2 rounded-lg border border-primary/20 bg-primary-soft px-4 py-3 text-sm text-primary"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{verificationNotice}</span>
             </div>
           ) : null}
           {savedNotice ? (
@@ -156,7 +217,7 @@ export function ProfilePage() {
                 onChange={(e) => setTargetCareer(e.target.value)}
                 className="w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-ink"
               >
-                {CAREER_OPTIONS.map((c) => (
+                {careerOptions.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.title}
                   </option>

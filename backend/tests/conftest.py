@@ -5,10 +5,22 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.limiter import limiter
 from app.db.session import SessionLocal
+from app.email.provider import clear_mock_outbox
 from app.main import app
 from app.models.user import User
+
+
+@pytest.fixture(autouse=True)
+def force_mock_email_mode() -> Generator[None, None, None]:
+    original_mode = settings.EMAIL_MODE
+    settings.EMAIL_MODE = "mock"
+    clear_mock_outbox()
+    yield
+    clear_mock_outbox()
+    settings.EMAIL_MODE = original_mode
 
 
 @pytest.fixture(autouse=True)

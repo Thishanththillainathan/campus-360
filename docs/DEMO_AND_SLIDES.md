@@ -12,12 +12,19 @@ cd backend
 
 ---
 
-## 2. Three-Minute Live Demo Script (`<= 3:00`)
-1. **[0:00–0:25] Landing & Problem:** Show the CAMPUS 360 landing screen. Explain the Indian student reality: students list skills from lectures and tutorials, but self-reported confidence hides real readiness gaps.
-2. **[0:25–0:55] Register / Sign In & Onboarding:** Sign in (or register a fresh account) and show Onboarding selecting *Embedded Systems Engineer* + weekly hours.
-3. **[0:55–1:35] Assessment vs. Gap Analysis:** Open `/assess` -> rate C Programming (4), Embedded C (3), UART/SPI/I2C (3). Switch to `/gaps` -> point out Claimed Coverage is high while Evidenced Coverage is low (`confidence 0.30`), and expand **"Why this score?"** to show exact `w × gap × (1 + dependents)` math and **CAN Bus locked** (`Needs Embedded C level 2, UART/SPI/I2C level 2`).
-4. **[1:35–2:20] Evidence & Recalculation:** Return to `/assess`, pass the C Programming MCQ quiz (server-graded) and attach a GitHub repo URL -> live `DiffBanner` shows evidenced coverage jumping (`0.30 -> 1.00` confidence) and **Embedded C unlocking**.
-5. **[2:20–3:00] Adaptive Roadmap, Dashboard & Planner:** Open `/roadmap` -> complete an unlocked task -> watch readiness recalculate and progress chart update on `/dashboard`, then schedule the next milestone in `/planner`.
+## 2. Polished Three-Minute Live Presentation Script (`<= 3:00`)
+1. **[0:00–0:25] Landing & Hook (`/`):**
+   > *"Every semester, millions of students collect course certificates, YouTube tutorials, and class credits—yet still don't know if they are genuinely ready for a job. Self-reported confidence hides real skill gaps. This is **CAMPUS 360**, an evidence-first career readiness platform built on a pure deterministic competency engine—zero black-box AI guesses."*
+2. **[0:25–0:50] Demo Login & Dashboard (`/login`, `/dashboard`):**
+   > *"Let's sign in as Aarav, a 3rd-year ECE student targeting Embedded Systems Engineer. Immediately on his dashboard, notice the gap: his **Claimed Readiness** is much higher than his **Evidenced Readiness**, because self-reported skills only earn `0.30` confidence until backed by server-graded quizzes, tasks, or project links."*
+3. **[0:50–1:30] Explainable Gap Analysis (`/gaps`):**
+   > *"Opening Gap Analysis shows why every number exists. If we expand **'Why this score?'**, you see the exact formula: `priority = weight × gap × (1 + downstream dependents)`. And notice **CAN Bus** is automatically **Locked**—Aarav can't mark it done until Embedded C and UART/SPI/I2C reach verified level 2."*
+4. **[1:30–2:10] Live Verification & Recalculation (`/assess`):**
+   > *"In Skill Assessment, Aarav takes a server-graded MCQ quiz—answers are never sent to the browser before submission—and attaches a GitHub project URL. Instantly, our deterministic engine recalculates his profile, displays a live before/after diff banner, upgrades confidence up to `1.00`, and unlocks downstream skills."*
+5. **[2:10–2:40] Prerequisite-Aware Roadmap & Planner (`/roadmap`, `/planner`):**
+   > *"His Adaptive Roadmap groups remaining gaps by topological DAG depth alongside a modality-aware weekly study schedule built from his 12-hour budget. Locked tasks return `409 Conflict` if forced prematurely; completing unlocked milestones recalculates his progress chart and syncs directly with his Study Planner."*
+6. **[2:40–3:00] Universal Scale & Close (`/careers`, `/placement`, `/governance`):**
+   > *"CAMPUS 360 isn't limited to software or ECE—it spans **10 academic and vocational domains, 34 career tracks, and 84 competencies**, complete with a deterministic JD matcher, consent-gated mentorship, `k≥3` privacy-protected institutional analytics, and English/Tamil/Hindi accessibility support. Honest evidence, transparent math, ready from classroom to career."*
 
 ---
 
@@ -28,10 +35,10 @@ cd backend
 4. **Meet Aarav (User Persona):** 3rd-year ECE student targeting Embedded Systems Engineer — thinks he knows C & UART, needs proof.
 5. **The Solution:** Assessment -> Verification (Quizzes + Projects) -> Explainable Gap Engine -> Prerequisite-Aware Roadmap -> Planner.
 6. **Core Differentiator (Deterministic Engine):** Pure Python math (`0.3 / 0.6 / 0.8 / 1.0` confidence tiers, quiz caps, DAG locks, priority `w × gap × (1 + deps)`).
-7. **Live Architecture & Security:** React + Vite + Tailwind | FastAPI + Alembic + PostgreSQL 16 | Bcrypt, short-lived JWT, server-side revocation, strict user isolation.
-8. **Demo Walkthrough Highlights:** Claimed vs Evidenced gap, CAN Bus lock reason, live recalculation diff on quiz/task completion.
-9. **Verification & Quality:** 17 backend Pytest tests (unit + E2E + cross-user isolation), 4 Vitest frontend tests, accessible AA theme.
-10. **Roadmap Beyond MVP (Clearly Scoped):** Phase 2 Academic Tracker & Verified Opportunities; Phase 4–5 Institutional Cohort & Mentor Verification Layer.
+7. **Live Architecture & Security:** React + Vite + Tailwind | FastAPI + Alembic (`0016`) + PostgreSQL 16 | Bcrypt, short-lived JWT, server-side revocation, consent-gated mentorship, cross-tenant RBAC, and `k>=3` cohort privacy.
+8. **Demo Walkthrough Highlights:** Claimed vs Evidenced gap, CAN Bus lock reason, live recalculation diff on quiz/task completion, and 10-domain career explorer.
+9. **Verification & Quality:** `48` backend Pytest tests (unit + 10-domain/8-persona E2E + security/tenant isolation regressions), `8` Vitest frontend tests across `4` files, production `vite build`, accessible AA theme (`EN/TA/HI`).
+10. **Roadmap Beyond Hackathon:** Automated GitHub repository verification, dedicated institution/mentor admin UI over existing RBAC APIs, full UI localization, and spaced-repetition mastery decay.
 
 ---
 

@@ -1,14 +1,16 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, require_roles
+from app.core.deps import assert_reviewer_tenant_access, get_current_user, require_roles
 from app.db.session import get_db
+from app.email.notifications import notify_project_status, notify_project_submitted
 from app.models.assessment import SkillEvidence
 from app.models.career import Skill
+from app.models.ecosystem import AuditLog
 from app.models.lab_and_placement import LabProject, ProjectSubmission
 from app.models.taxonomy import EducationDomain
 from app.models.user import User
@@ -71,6 +73,7 @@ def list_lab_projects(
 @router.post("/submissions", response_model=ProjectSubmissionResponse, status_code=status.HTTP_201_CREATED)
 def submit_project(
     payload: ProjectSubmissionCreateRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ProjectSubmissionResponse:
@@ -108,6 +111,14 @@ def submit_project(
 
     db.commit()
     db.refresh(sub)
+    notify_project_submitted(
+        db,
+        student=current_user,
+        submission_id=sub.id,
+        project_title=project.title,
+        discipline_name=project.discipline_name,
+        background_tasks=background_tasks,
+    )
     return ProjectSubmissionResponse(
         id=sub.id,
         project_id=project.id,
@@ -164,12 +175,15 @@ def list_my_project_submissions(
 def review_project_submission(
     submission_id: UUID,
     payload: ProjectSubmissionReviewRequest,
+    background_tasks: BackgroundTasks,
     reviewer: User = Depends(require_roles(*REVIEWER_ROLES)),
     db: Session = Depends(get_db),
 ) -> ProjectSubmissionResponse:
     sub = db.scalar(select(ProjectSubmission).where(ProjectSubmission.id == submission_id))
     if sub is None:
         raise HTTPException(status_code=404, detail="Project submission not found.")
+    student = db.scalar(select(User).where(User.id == sub.user_id))
+    assert_reviewer_tenant_access(reviewer, student)
     proj = db.scalar(select(LabProject).where(LabProject.id == sub.project_id))
     assert proj is not None
 
@@ -178,8 +192,29 @@ def review_project_submission(
     sub.score_percent = payload.score_percent
     sub.status = "verified" if payload.verified and payload.score_percent >= 70 else "reviewed"
     sub.reviewed_at = datetime.now(timezone.utc)
+    db.add(
+        AuditLog(
+            actor_user_id=reviewer.id,
+            action="project_submission_reviewed",
+            resource_type="project_submission",
+            resource_id=str(sub.id),
+            institution_id=student.institution_id if student else None,
+            details_json={"score_percent": payload.score_percent, "status": sub.status},
+        )
+    )
     db.commit()
     db.refresh(sub)
+    if student is not None:
+        notify_project_status(
+            db,
+            student=student,
+            submission_id=sub.id,
+            project_title=proj.title,
+            status=sub.status,
+            score_percent=sub.score_percent,
+            feedback=sub.review_feedback,
+            background_tasks=background_tasks,
+        )
 
     return ProjectSubmissionResponse(
         id=sub.id,

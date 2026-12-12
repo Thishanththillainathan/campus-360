@@ -26,6 +26,7 @@ from app.models.ecosystem import (
     ModerationReport,
     PeerReview,
 )
+from app.models.email_automation import EmailActionToken, EmailOutbox, SchedulerLease
 from app.models.governance import (
     Campus,
     Cohort,
@@ -115,4 +116,7 @@ __all__ = [
     "CohortMembership",
     "InstitutionCareerConfig",
     "InstitutionCurriculumConfig",
+    "EmailActionToken",
+    "EmailOutbox",
+    "SchedulerLease",
 ]

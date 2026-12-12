@@ -8,6 +8,7 @@ from app.api.v1 import (
     careers,
     community,
     competencies,
+    email_ops,
     global_pathways,
     goals,
     institutions,
@@ -46,5 +47,6 @@ api_router.include_router(global_pathways.router)
 api_router.include_router(preferences.router)
 api_router.include_router(institutions.router)
 api_router.include_router(analytics.router)
+api_router.include_router(email_ops.router)
 api_router.include_router(progress.router)
 api_router.include_router(planner.router)

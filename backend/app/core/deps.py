@@ -65,6 +65,30 @@ def get_current_user(
     return user
 
 
+def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Return authenticated User when a valid Bearer token is present, otherwise None."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+    except jwt.PyJWTError:
+        return None
+    jti = payload.get("jti")
+    if not jti:
+        return None
+    if db.scalar(select(RevokedToken).where(RevokedToken.jti == jti)) is not None:
+        return None
+    try:
+        user_id = UUID(str(payload.get("sub")))
+    except ValueError:
+        return None
+    user = db.scalar(select(User).where(User.id == user_id))
+    return user if (user is not None and user.is_active) else None
+
+
 def require_roles(*allowed_roles: str):
     """Dependency enforcing that the authenticated user holds one of `allowed_roles`."""
 
@@ -77,3 +101,29 @@ def require_roles(*allowed_roles: str):
         return current_user
 
     return _role_guard
+
+
+def assert_reviewer_tenant_access(reviewer: User, student: User | None) -> None:
+    """Enforce that a reviewer cannot self-review or cross institution tenant boundaries."""
+    if student is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Student account not found.",
+        )
+    if reviewer.id == student.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot review or verify your own submission.",
+        )
+    if reviewer.role == "super_admin":
+        return
+    if student.institution_id is not None and reviewer.institution_id != student.institution_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cross-institution submission review is forbidden.",
+        )
+    if reviewer.institution_id is not None and student.institution_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Institution-scoped reviewers cannot review external student submissions.",
+        )

@@ -13,12 +13,12 @@ Students pick a target career, complete academic onboarding, self-rate their ski
 
 **Core Differentiator:** A **deterministic, explainable competency engine** (`backend/app/engine/`) written in pure Python with zero database I/O and zero LLM-generated scores. Every coverage percentage, confidence score, lock reason, and priority rank has a transparent mathematical breakdown.
 
-## Key Features (Phase 1 MVP)
-- **Authentication & Onboarding:** Bcrypt password hashing, short-lived Bearer JWTs (`30 min`) in `sessionStorage`, server-side logout revocation (`revoked_tokens`), rate-limited auth/quiz endpoints, and student academic onboarding.
-- **3 Curated Career Tracks:** Embedded Systems Engineer (17 competencies), Full-Stack Web Developer (15 competencies), and Data Analyst (15 competencies) with verified learning-resource URLs and seeded MCQ quizzes.
-- **Deterministic Gap Analysis:** Separates `Claimed Coverage` vs `Evidenced Coverage`, flags prerequisite locks (e.g., `CAN Bus` locked until `Embedded C` and `UART/SPI/I2C` reach level 2), and ranks gaps via `priority = weight * gap * (1 + dependents)`.
-- **Adaptive Roadmap & Progress History:** Groups unmet skills by topological DAG depth, blocks premature completion of locked skills (`409 Conflict`), records progress snapshots, and returns a before/after recalculation diff.
-- **Student Planner:** Full CRUD planner with due dates, priorities, status filtering (`Today`, `Upcoming`, `Overdue`, `Completed`), and direct linkage to roadmap tasks.
+## Key Features
+- **Authentication & Onboarding:** Bcrypt password hashing, short-lived Bearer JWTs (`30 min`) in `sessionStorage`, server-side logout revocation (`revoked_tokens`), email verification & single-use password reset via Resend, rate-limited auth/quiz endpoints, RBAC (`student`, `mentor`, `faculty`, `dept_admin`, `institution_admin`, `super_admin`), and 5-tier universal academic/vocational onboarding (`Domain → Field → Discipline → Qualification/Department → Specialization`).
+- **Universal 10-Domain Catalogue:** 10 education domains (`88` disciplines, `34` careers, `84` skills, `102` structured roles, `15+` certifications) including Embedded Systems Engineer (17 competencies), Full-Stack Web Developer (15 competencies), Data Analyst (15 competencies), Financial Analyst, Clinical Nurse, Corporate Legal Research Associate, UX/UI Designer, and more — with verified learning-resource URLs and seeded MCQ quizzes.
+- **Deterministic Gap Analysis & Multi-Career Goals:** Separates `Claimed Coverage` vs `Evidenced Coverage`, flags prerequisite locks (e.g., `CAN Bus` locked until `Embedded C` and `UART/SPI/I2C` reach level 2), ranks gaps via `priority = weight * gap * (1 + dependents)`, and optimizes shared competencies across `1–3` target careers.
+- **Adaptive Roadmap, Study Schedule & Planner:** Groups unmet skills by topological DAG depth, blocks premature completion of locked skills (`409 Conflict`), records progress snapshots with before/after diffs, builds modality-aware weekly study schedules, and links directly to the Student Planner.
+- **Labs, Placement, Ecosystem & Governance:** Cross-disciplinary Practical/Research Lab projects, evidence-backed resume builder, deterministic JD keyword matcher, application tracker, consent-gated faculty mentorship, privacy-safe community spaces, global qualification pathways, `en`/`ta`/`hi` accessibility preferences, `k>=3` privacy-protected multi-tenant institutional analytics, and Resend-powered transactional email automation (verification/reset, submission status updates, deadline reminders, and tenant-scoped admin reports).
 
 ## Architecture
 ```text
@@ -38,7 +38,7 @@ PostgreSQL 16 (Docker host port 5435 / Neon in production)
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Recharts, Lucide React, self-hosted `@fontsource` (`DM Sans`, `Source Serif 4`, `JetBrains Mono`).
 - **Backend:** Python 3.12 (`uv`), FastAPI, Pydantic v2, SQLAlchemy 2.0, Psycopg 3, Alembic, PyJWT, Bcrypt, SlowAPI.
 - **Database:** PostgreSQL 16 (`docker-compose.yml` locally; Neon recommended in production).
-- **Testing:** Pytest (17 backend tests) & Vitest + React Testing Library (4 frontend tests).
+- **Testing:** Pytest (54 backend tests) & Vitest + React Testing Library (5 files, 11 frontend tests).
 
 ## Local Setup (Windows PowerShell)
 
@@ -69,17 +69,19 @@ Open `http://localhost:5173`.
 
 ## Running Tests
 ```powershell
-# Backend (17 tests against PostgreSQL)
+# Backend (54 tests against PostgreSQL; email runs in safe mock mode)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 
-# Frontend (4 Vitest tests + TypeScript production build)
+# Frontend (5 test files, 11 Vitest tests + TypeScript production build)
 cd frontend
 npm test
 npm run build
 ```
 
 ## Documentation
+- [Email Automation & Resend Guide](docs/EMAIL_AUTOMATION.md)
+- [Final Hackathon Submission Overview](docs/HACKATHON_SUBMISSION.md)
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [REST API Reference](docs/API.md)
 - [Database Schema](docs/DATABASE.md)

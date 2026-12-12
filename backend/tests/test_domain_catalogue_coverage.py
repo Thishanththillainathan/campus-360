@@ -261,7 +261,7 @@ def test_ten_domain_end_to_end_student_journeys(
             "weekly_hours": 10,
             "career_goals": f"Master {career_slug}",
             "interests": discipline_slug,
-            "complete_onboarding": True,
+            "onboarding_completed": True,
         },
     )
     assert prof.status_code == 200
@@ -284,7 +284,7 @@ def test_ten_domain_end_to_end_student_journeys(
         json={"answers": quiz_answers},
     )
     assert quiz_sub.status_code == 200
-    assert quiz_sub.json()["passed"] is True
+    assert quiz_sub.json()["attempt"]["passed"] is True
 
     gap = client.get("/api/v1/analysis", headers=headers)
     assert gap.status_code == 200

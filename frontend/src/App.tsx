@@ -6,6 +6,7 @@ import { AssessmentPage } from "./pages/AssessmentPage";
 import { CareersExplorerPage } from "./pages/CareersExplorerPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EcosystemPage } from "./pages/EcosystemPage";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { GapAnalysisPage } from "./pages/GapAnalysisPage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { LandingPage } from "./pages/LandingPage";
@@ -16,8 +17,10 @@ import { PlannerPage } from "./pages/PlannerPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ProjectsLabPage } from "./pages/ProjectsLabPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { TaxonomyAdminPage } from "./pages/TaxonomyAdminPage";
+import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 
 export default function App() {
   return (
@@ -28,6 +31,9 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/onboarding"
             element={

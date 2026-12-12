@@ -1,15 +1,17 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_current_user, require_roles
+from app.core.deps import assert_reviewer_tenant_access, get_current_user, require_roles
 from app.db.session import get_db
+from app.email.notifications import notify_assessment_status, notify_assessment_submitted
 from app.models.advanced_learning import AssessmentSubmission, AssessmentTemplate
 from app.models.assessment import SkillEvidence
 from app.models.career import Skill
+from app.models.ecosystem import AuditLog
 from app.models.user import User
 from app.schemas.advanced_learning import (
     AssessmentSubmissionResponse,
@@ -67,6 +69,7 @@ def list_assessment_templates(
 @router.post("/submit", response_model=AssessmentSubmissionResponse, status_code=status.HTTP_201_CREATED)
 def submit_advanced_assessment(
     payload: AssessmentSubmitRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AssessmentSubmissionResponse:
@@ -132,6 +135,16 @@ def submit_advanced_assessment(
     )
     db.commit()
     db.refresh(sub)
+
+    notify_assessment_submitted(
+        db,
+        student=current_user,
+        submission_id=sub.id,
+        template_title=tmpl.title,
+        assessment_type=tmpl.assessment_type,
+        skill_name=skill.name,
+        background_tasks=background_tasks,
+    )
 
     diff_resp = None
     if before is not None:
@@ -206,12 +219,16 @@ def list_my_submissions(
 def verify_submission_by_instructor(
     submission_id: UUID,
     payload: AssessmentVerifyRequest,
+    background_tasks: BackgroundTasks,
     reviewer: User = Depends(require_roles(*REVIEWER_ROLES)),
     db: Session = Depends(get_db),
 ) -> AssessmentSubmissionResponse:
     sub = db.scalar(select(AssessmentSubmission).where(AssessmentSubmission.id == submission_id))
     if sub is None:
         raise HTTPException(status_code=404, detail="Assessment submission not found.")
+
+    student = db.scalar(select(User).where(User.id == sub.user_id))
+    assert_reviewer_tenant_access(reviewer, student)
 
     tmpl = db.scalar(select(AssessmentTemplate).where(AssessmentTemplate.id == sub.template_id))
     skill = db.scalar(select(Skill).where(Skill.id == sub.skill_id))
@@ -238,8 +255,29 @@ def verify_submission_by_instructor(
             )
         )
 
+    db.add(
+        AuditLog(
+            actor_user_id=reviewer.id,
+            action="assessment_submission_verified",
+            resource_type="assessment_submission",
+            resource_id=str(sub.id),
+            institution_id=student.institution_id if student else None,
+            details_json={"score_percent": payload.score_percent, "passed": passed},
+        )
+    )
     db.commit()
     db.refresh(sub)
+    if student is not None:
+        notify_assessment_status(
+            db,
+            student=student,
+            submission_id=sub.id,
+            template_title=tmpl.title,
+            status=sub.status,
+            score_percent=sub.score_percent,
+            feedback=sub.reviewer_feedback,
+            background_tasks=background_tasks,
+        )
     return AssessmentSubmissionResponse(
         id=sub.id,
         template_id=tmpl.id,

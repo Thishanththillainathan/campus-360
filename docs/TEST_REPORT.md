@@ -1,8 +1,8 @@
 # CAMPUS 360 — Test & Verification Report
 
 ## Backend Suite (`pytest -v`)
-- **Database:** Live PostgreSQL 16 (`campus360_db`, port `5435`), migrated through `0015_institutions_tenants`.
-- **Total Passing Tests:** `34 passed` across 14 backend test modules:
+- **Database:** Live PostgreSQL 16 (`campus360_db`, port `5435`), migrated through `0017_email_automation`.
+- **Total Passing Tests:** `54 passed` across `19` backend test modules (all email tests force `EMAIL_MODE=mock`):
   - `tests/test_health.py` — `/health` live DB connectivity.
   - `tests/test_auth_profile.py` — Registration, duplicate email `409`, generic `401` on invalid credentials, expired/invalid JWT rejection, server-side logout revocation, profile onboarding isolation, and `429` rate limiting.
   - `tests/test_seed_and_careers.py` — Idempotent seeding, `GET /careers`, and loud `CycleDetectedError` on prerequisite cycles.
@@ -18,11 +18,17 @@
   - `tests/test_m19_m21_ecosystem.py` — Consent-gated mentor access, community privacy/moderation, and global qualification pathways.
   - `tests/test_m22_m24_governance.py` — Accessibility/locale persistence (`en`/`ta`/`hi`), strict multi-tenant institution isolation, and anonymized aggregate/quality analytics.
   - `tests/test_m25_eight_personas.py` — 8 end-to-end parameterized cross-disciplinary student journeys (EEE, CSE, B.Com Finance, Psychology, Mechanical, Nursing, Law, UX/UI Design).
+  - `tests/test_domain_catalogue_coverage.py` — 10-domain completeness audit, discipline-specific custom institution curricula, and 10 end-to-end domain student journeys.
+  - `tests/test_security_regressions.py` — Cross-institution assessment & project reviewer isolation (`403`), audit log provenance, and `k>=3` cohort privacy suppression in institutional analytics.
+  - `tests/test_email_account_security.py` — Verification & password-reset token hashing, single-use/expiry/invalid token rejection, enumeration protection, rate limiting, mocked Resend HTTP payload/header sanitization, and outbox retry recovery.
+  - `tests/test_email_status_and_reminders.py` — Assessment & project status emails, idempotency deduplication, tenant-isolated review suppression, `7/3/1`-day reminders, completed/expired exclusions, and multi-instance `scheduler_leases`.
+  - `tests/test_email_admin_reports.py` — Authorized admin-only notifications, aggregated periodic reports without PII, strict tenant isolation, and duplicate period suppression.
 
 ## Frontend Suite (`vitest run` + `tsc -b && vite build`)
-- **Total Passing Tests:** `4 test files, 6 tests passed`:
-  - `src/tests/auth.test.tsx` — `sessionStorage` token storage/cleanup & `ProtectedRoute` redirect to `/login`.
-  - `src/tests/gapAnalysis.test.tsx` — Claimed vs evidenced coverage display, lock reason, and explainability formula toggle.
-  - `src/tests/planner.test.tsx` — Planner task rendering and roadmap task link display.
-  - `src/tests/ecosystem.test.tsx` — Multilingual switching (`en` -> `ta` -> `hi`) in `GovernancePage` and `Global Pathways` rendering in `EcosystemPage`.
-- `npm run build` (`tsc -b && vite build`) — Strict TypeScript check + bundled `@fontsource` assets + production dist artifacts verified cleanly.
+- **Total Passing Tests:** `5 test files, 11 tests passed`:
+  - `src/tests/auth.test.tsx` (2 tests) — `sessionStorage` token storage/cleanup & `ProtectedRoute` redirect to `/login`.
+  - `src/tests/emailAuth.test.tsx` (3 tests) — `VerifyEmailPage`, `ForgotPasswordPage`, and `ResetPasswordPage` API flows.
+  - `src/tests/gapAnalysis.test.tsx` (1 test) — Claimed vs evidenced coverage display, lock reason, and explainability formula toggle.
+  - `src/tests/planner.test.tsx` (1 test) — Planner task rendering and roadmap task link display.
+  - `src/tests/ecosystem.test.tsx` (4 tests) — Multilingual switching (`en` -> `ta` -> `hi`) in `GovernancePage`, `Global Pathways` rendering in `EcosystemPage`, 10-domain coverage audit in `TaxonomyAdminPage`, and `Roles & Certs` modal in `CareersExplorerPage`.
+- `npm run build` (`tsc -b && vite build`) — Strict TypeScript check + bundled `@fontsource` assets + production `dist/` artifacts verified cleanly (`vite preview` verified HTTP `200`).

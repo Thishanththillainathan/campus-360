@@ -41,6 +41,7 @@ class UserResponse(BaseModel):
     full_name: str
     role: str = "student"
     is_active: bool
+    email_verified: bool = False
     onboarding_completed: bool = False
     created_at: datetime
 
@@ -54,3 +55,35 @@ class TokenResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+
+
+class VerifyEmailResponse(BaseModel):
+    message: str
+    email_verified: bool
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr | None = None
+
+    @field_validator("email")
+    @classmethod
+    def normalize_optional_email(cls, value: EmailStr | None) -> str | None:
+        return str(value).strip().lower() if value is not None else None
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)

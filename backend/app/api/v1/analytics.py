@@ -109,6 +109,23 @@ def get_institution_aggregate_analytics(
         else []
     )
 
+    min_cohort_size = 3
+    if len(students) < min_cohort_size:
+        return {
+            "institution_id": str(institution_id),
+            "cohort_count": len(cohorts),
+            "student_count": len(students),
+            "min_cohort_size": min_cohort_size,
+            "privacy_suppressed": True,
+            "mean_claimed_coverage": None,
+            "mean_evidenced_coverage": None,
+            "total_evidence_items": None,
+            "privacy_note": (
+                f"Aggregate coverage suppressed for k>={min_cohort_size} cohort privacy protection; "
+                "at least 3 enrolled students are required."
+            ),
+        }
+
     claimed_vals: list[float] = []
     evidenced_vals: list[float] = []
     for stu in students:
@@ -130,6 +147,8 @@ def get_institution_aggregate_analytics(
         "institution_id": str(institution_id),
         "cohort_count": len(cohorts),
         "student_count": len(students),
+        "min_cohort_size": min_cohort_size,
+        "privacy_suppressed": False,
         "mean_claimed_coverage": round(sum(claimed_vals) / len(claimed_vals), 1)
         if claimed_vals
         else 0.0,

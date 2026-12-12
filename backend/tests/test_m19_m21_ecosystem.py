@@ -134,5 +134,5 @@ def test_m20_community_privacy_moderation_and_m21_global_pathways(
     # M21 global pathways
     gp = client.get("/api/v1/global-pathways?country_code=UK").json()
     assert len(gp) >= 1
-    assert gp[0]["source_url"].startswith("https://")
-    assert "NMC" in gp[0]["disclaimer"]
+    assert all(item["source_url"].startswith("https://") for item in gp)
+    assert any("NMC" in item["disclaimer"] for item in gp)

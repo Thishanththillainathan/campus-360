@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import FastAPI, Request, status
@@ -10,14 +12,35 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.limiter import limiter
 from app.db.session import check_db_connection
+from app.email.scheduler import email_scheduler_loop
 
 logger = logging.getLogger("campus360")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop_event = asyncio.Event()
+    scheduler_task: asyncio.Task | None = None
+    if settings.EMAIL_SCHEDULER_ENABLED:
+        scheduler_task = asyncio.create_task(email_scheduler_loop(stop_event))
+    try:
+        yield
+    finally:
+        stop_event.set()
+        if scheduler_task is not None:
+            scheduler_task.cancel()
+            try:
+                await scheduler_task
+            except asyncio.CancelledError:
+                pass
+
 
 app = FastAPI(
     title="CAMPUS 360 API",
     version="0.2.0",
     docs_url="/docs" if settings.ENVIRONMENT != "production" else None,
     redoc_url=None,
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter

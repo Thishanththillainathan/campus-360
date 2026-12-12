@@ -212,7 +212,7 @@ export function EcosystemPage() {
       await apiRequest("/api/v1/community/reports", {
         method: "POST",
         body: JSON.stringify({
-          target_type: "discussion_post",
+          target_type: "post",
           target_id: postId,
           reason: "Flagged by member for moderator review.",
         }),

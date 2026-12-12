@@ -8,7 +8,11 @@ All protected endpoints require `Authorization: Bearer <access_token>`.
 | `POST` | `/api/v1/auth/register` | No | Creates user + initial profile, returns Bearer JWT (`10/min`). |
 | `POST` | `/api/v1/auth/login` | No | Authenticates user, returns Bearer JWT (`15/min`). |
 | `POST` | `/api/v1/auth/logout` | Yes | Revokes token `jti` server-side in `revoked_tokens`. |
-| `GET` | `/api/v1/auth/me` | Yes | Returns current user summary and onboarding status. |
+| `GET` | `/api/v1/auth/me` | Yes | Returns current user summary, `email_verified`, and onboarding status. |
+| `POST` | `/api/v1/auth/verify-email` | No | Validates single-use verification token (`10/min`) and sets `email_verified=true`. |
+| `POST` | `/api/v1/auth/resend-verification` | Optional | Resends verification email (`3/min`, generic non-enumerating response). |
+| `POST` | `/api/v1/auth/forgot-password` | No | Sends single-use 30-min reset email (`5/min`, generic non-enumerating response). |
+| `POST` | `/api/v1/auth/reset-password` | No | Validates reset token (`5/min`), updates bcrypt password, invalidates token. |
 | `GET` | `/api/v1/profile` | Yes | Retrieves authenticated student's profile. |
 | `PUT` | `/api/v1/profile` | Yes | Updates onboarding, academic metadata, and target career. |
 | `GET` | `/api/v1/careers` | No | Lists active curated career tracks and skill counts. |
@@ -39,4 +43,5 @@ All protected endpoints require `Authorization: Bearer <access_token>`.
 | `/api/v1/assessments`, `/api/v1/goals`, `/api/v1/analysis/multi-career`, `/api/v1/learning` | M14–M16 | Configurable discipline rubrics & instructor verification, 1–3 multi-career targets, weekly schedule & spaced revision. |
 | `/api/v1/projects`, `/api/v1/placement` | M17–M18 | Cross-disciplinary lab projects/reviews, resume builder, interview prompts, JD matcher, application tracker. |
 | `/api/v1/mentors`, `/api/v1/community`, `/api/v1/global-pathways` | M19–M21 | Consent-gated mentorship & audit trail, peer study groups/moderation, country qualification pathways. |
-| `/api/v1/preferences`, `/api/v1/institutions`, `/api/v1/analytics` | M22–M24 | Persistent locale (`en`/`ta`/`hi`) & accessibility settings, multi-tenant cohorts, anonymized institutional & quality analytics. |
+| `/api/v1/preferences`, `/api/v1/institutions`, `/api/v1/analytics` | M22–M24 | Persistent locale (`en`/`ta`/`hi`) & accessibility settings, multi-tenant cohorts, `k>=3` privacy-protected institutional & quality analytics. |
+| `/api/v1/email/admin` | Email Ops | `super_admin`/`admin` triggers for deadline reminders, periodic reports, retry sweeps, and tenant-scoped outbox delivery counts. |
