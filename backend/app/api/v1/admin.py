@@ -163,7 +163,7 @@ def list_students(
                 "is_active": u.is_active,
                 "email_verified": u.email_verified,
                 "target_career_slug": prof.target_career_slug if prof else None,
-                "institution_name": prof.institution_name if prof else None,
+                "institution_name": prof.college if prof else None,
                 "created_at": u.created_at.isoformat(),
             }
         )
@@ -657,7 +657,7 @@ def export_admin_report(
                 "email": u.email,
                 "is_active": u.is_active,
                 "target_career": p.target_career_slug if p else "",
-                "institution": p.institution_name if p else "",
+                "institution": p.college if p else "",
             }
             for u, p in data
         ]

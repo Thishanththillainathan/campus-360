@@ -249,6 +249,18 @@ def test_phase1_career_intelligence_credentials_and_admin_workflow(
     assert client.get("/api/v1/admin/overview", headers=student_headers).status_code == 403
     assert client.get("/api/v1/admin/audit-logs", headers=admin_headers).status_code == 200
 
+    # Admin students list, mentors list, campus analytics, and student/readiness exports (regression check for college field)
+    studs = client.get("/api/v1/admin/students", headers=admin_headers)
+    assert studs.status_code == 200, studs.text
+    assert "hashed_password" not in studs.text
+    assert client.get("/api/v1/admin/mentors", headers=admin_headers).status_code == 200
+    assert client.get("/api/v1/admin/moderation/reports", headers=admin_headers).status_code == 200
+    assert client.get("/api/v1/admin/analytics/campus", headers=admin_headers).status_code == 200
+    stud_csv = client.get("/api/v1/admin/reports/export?report_type=students&format=csv", headers=admin_headers)
+    assert stud_csv.status_code == 200, stud_csv.text
+    readiness_json = client.get("/api/v1/admin/reports/export?report_type=readiness&format=json", headers=admin_headers)
+    assert readiness_json.status_code == 200, readiness_json.text
+
     # Admin can configure achievement definition cleanly and clean up afterwards
     ach_slug = f"custom-ach-{uuid4().hex[:6]}"
     ach_create = client.post(
