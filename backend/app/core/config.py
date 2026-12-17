@@ -91,7 +91,15 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
+        prod_origin = "https://campus360-web-h044.onrender.com"
+        if prod_origin not in origins:
+            origins.append(prod_origin)
+        return origins
 
     @property
     def deadline_reminder_intervals(self) -> list[int]:
