@@ -7,6 +7,7 @@ from app.core.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.roadmap import CompleteTaskResponse, RoadmapResponse
+from app.services.career_intelligence_service import recalculate_readiness_on_event
 from app.services.roadmap_service import (
     complete_roadmap_task,
     generate_roadmap,
@@ -40,4 +41,6 @@ def post_complete_roadmap_task(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CompleteTaskResponse:
-    return complete_roadmap_task(db, current_user, task_id)
+    res = complete_roadmap_task(db, current_user, task_id)
+    recalculate_readiness_on_event(db, current_user, "roadmap_task_completed")
+    return res

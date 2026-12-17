@@ -23,6 +23,7 @@ from app.services.analysis_service import (
     record_recalculation_snapshot,
     run_gap_analysis_for_user,
 )
+from app.services.career_intelligence_service import recalculate_readiness_on_event
 
 router = APIRouter(prefix="/quiz", tags=["quiz"])
 
@@ -199,6 +200,8 @@ def submit_skill_quiz(
         )
         if diff is not None:
             diff_resp = RecalculationDiffResponse(**diff.__dict__)
+
+    recalculate_readiness_on_event(db, current_user, "quiz_submitted")
 
     return QuizSubmitResponse(
         attempt=QuizAttemptSummary(

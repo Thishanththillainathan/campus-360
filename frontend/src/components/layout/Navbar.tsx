@@ -14,6 +14,7 @@ export function Navbar() {
 
   const primaryNavItems = [
     { to: "/dashboard", label: t.nav.dashboard },
+    { to: "/career-intelligence", label: "Career Intel" },
     { to: "/passport", label: t.nav.passport },
     { to: "/assess", label: t.nav.assess },
     { to: "/gaps", label: t.nav.gaps },
@@ -27,11 +28,29 @@ export function Navbar() {
     { to: "/mentorship", label: t.nav.mentorship },
   ];
 
+  const isStaffUser = Boolean(
+    user?.role &&
+      [
+        "admin",
+        "super_admin",
+        "institution_admin",
+        "campus_admin",
+        "dept_admin",
+        "faculty",
+        "reviewer",
+      ].includes(user.role)
+  );
+
   const secondaryNavItems = [
+    { to: "/learning-center", label: "Learning Library" },
+    { to: "/growth-analytics", label: "Growth Analytics" },
+    { to: "/campus-connect", label: "Campus Connect" },
+    { to: "/verify", label: "Verify Credential" },
     { to: "/careers", label: t.nav.careers },
     { to: "/taxonomy", label: t.nav.taxonomy },
     { to: "/ecosystem", label: t.nav.ecosystem },
     { to: "/governance", label: t.nav.governance },
+    ...(isStaffUser ? [{ to: "/admin", label: "Admin Console" }] : []),
   ];
 
   const handleLogout = async () => {

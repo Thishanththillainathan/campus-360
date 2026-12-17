@@ -2,21 +2,27 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     achievements,
+    admin,
     analysis,
     analytics,
     assessments,
     auth,
+    campus_connect,
+    career_intelligence,
     careers,
     community,
     competencies,
+    credentials,
     email_ops,
     global_pathways,
     goals,
+    growth_analytics,
     institutions,
     learning,
     mentors,
     mentorship,
     opportunities,
+    opportunity_intelligence,
     passport,
     placement,
     planner,
@@ -60,3 +66,9 @@ api_router.include_router(opportunities.router)
 api_router.include_router(achievements.router)
 api_router.include_router(teams.router)
 api_router.include_router(mentorship.router)
+api_router.include_router(career_intelligence.router)
+api_router.include_router(credentials.router)
+api_router.include_router(admin.router)
+api_router.include_router(opportunity_intelligence.router)
+api_router.include_router(growth_analytics.router)
+api_router.include_router(campus_connect.router)

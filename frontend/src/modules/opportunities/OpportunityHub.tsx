@@ -59,6 +59,21 @@ export function OpportunityHub() {
   // Details & apply modal
   const [selectedOpp, setSelectedOpp] = useState<OpportunityItem | null>(null);
   const [applyNotes, setApplyNotes] = useState("");
+  const [intelById, setIntelById] = useState<
+    Record<
+      string,
+      {
+        eligibility_status: "eligible" | "missing_info" | "ineligible";
+        career_relevance: string;
+        criteria_checks: Array<{ criterion: string; status: string; explanation: string }>;
+        readiness_checklist: string[];
+      }
+    >
+  >({});
+  const [oppAnalytics, setOppAnalytics] = useState<{
+    conversion_rate_percent: number;
+    upcoming_deadlines: Array<{ opportunity_id: string; title: string; days_remaining: number }>;
+  } | null>(null);
 
   // Admin form
   const [adminOpen, setAdminOpen] = useState(false);
@@ -83,14 +98,33 @@ export function OpportunityHub() {
       if (hideExpired) params.set("include_expired", "false");
 
       const qs = params.toString() ? `?${params.toString()}` : "";
-      const [oppRows, bmRows, appRows] = await Promise.all([
+      const [oppRows, bmRows, appRows, intelRows, analyticsData] = await Promise.all([
         apiRequest<OpportunityItem[]>(`/api/v1/opportunities${qs}`),
         apiRequest<OpportunityItem[]>("/api/v1/opportunities/bookmarks"),
         apiRequest<OpportunityApplicationItem[]>("/api/v1/opportunities/my-applications"),
+        apiRequest<
+          Array<{
+            opportunity_id: string;
+            eligibility_status: "eligible" | "missing_info" | "ineligible";
+            career_relevance: string;
+            criteria_checks: Array<{ criterion: string; status: string; explanation: string }>;
+            readiness_checklist: string[];
+          }>
+        >("/api/v1/opportunity-intelligence/feed").catch(() => []),
+        apiRequest<{
+          conversion_rate_percent: number;
+          upcoming_deadlines: Array<{ opportunity_id: string; title: string; days_remaining: number }>;
+        }>("/api/v1/opportunity-intelligence/analytics/me").catch(() => null),
       ]);
       setItems(oppRows);
       setBookmarks(bmRows);
       setApplications(appRows);
+      if (Array.isArray(intelRows)) {
+        const mapped: typeof intelById = {};
+        for (const item of intelRows) mapped[item.opportunity_id] = item;
+        setIntelById(mapped);
+      }
+      if (analyticsData) setOppAnalytics(analyticsData);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load opportunities.");
     } finally {
@@ -377,6 +411,26 @@ export function OpportunityHub() {
                           {opp.my_application_status ? (
                             <Badge tone="primary">{opp.my_application_status}</Badge>
                           ) : null}
+                          {intelById[opp.id] ? (
+                            <Badge
+                              tone={
+                                intelById[opp.id].eligibility_status === "eligible"
+                                  ? "primary"
+                                  : intelById[opp.id].eligibility_status === "missing_info"
+                                  ? "warning"
+                                  : "danger"
+                              }
+                            >
+                              {intelById[opp.id].eligibility_status === "eligible"
+                                ? "Eligible"
+                                : intelById[opp.id].eligibility_status === "missing_info"
+                                ? "Needs Info"
+                                : "Ineligible"}
+                            </Badge>
+                          ) : null}
+                          {intelById[opp.id]?.career_relevance === "High Career Match" ? (
+                            <Badge tone="primary">Career Match</Badge>
+                          ) : null}
                         </div>
                         <button
                           type="button"
@@ -401,6 +455,11 @@ export function OpportunityHub() {
                           <strong>Eligibility:</strong> {opp.eligibility}
                         </p>
                       ) : null}
+                      {intelById[opp.id]?.criteria_checks?.[0] ? (
+                        <p className="text-[11px] text-muted">
+                          <strong>Check:</strong> {intelById[opp.id].criteria_checks[0].explanation}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
@@ -413,6 +472,33 @@ export function OpportunityHub() {
                         >
                           Details &amp; Track
                         </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          className="px-2.5 py-1.5 text-xs"
+                          onClick={async () => {
+                            try {
+                              const res = await apiRequest<{ created_tasks: number }>(
+                                `/api/v1/opportunity-intelligence/${opp.id}/prep-tasks`,
+                                { method: "POST" }
+                              );
+                              setNotice(
+                                res.created_tasks > 0
+                                  ? `Added ${res.created_tasks} readiness task(s) to Smart Planner.`
+                                  : "Readiness prep tasks already in Smart Planner."
+                              );
+                            } catch (err) {
+                              setError(err instanceof ApiError ? err.message : "Could not add prep tasks.");
+                            }
+                          }}
+                        >
+                          + Prep Tasks
+                        </Button>
+                        {oppAnalytics && oppAnalytics.conversion_rate_percent > 0 ? (
+                          <span className="text-[11px] text-muted">
+                            {oppAnalytics.conversion_rate_percent}% conv.
+                          </span>
+                        ) : null}
                         <a
                           href={opp.application_url}
                           target="_blank"

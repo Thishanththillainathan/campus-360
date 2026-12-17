@@ -60,6 +60,24 @@ from app.models.lab_and_placement import (
     ProjectSubmission,
     ResumeProfile,
 )
+from app.models.campus_and_learning import (
+    CampusEvent,
+    CommunityAnnouncement,
+    EventRegistration,
+    InterviewExperience,
+    LearningMilestone,
+    LearningResource,
+    LearningResourceBookmark,
+    MockInterviewSession,
+    OpportunitySkillMapping,
+    TeamContribution,
+)
+from app.models.credentials import (
+    CareerReadinessConfig,
+    CareerReadinessSnapshot,
+    CredentialRecord,
+    CredentialVerificationLog,
+)
 from app.models.opportunities import (
     Opportunity,
     OpportunityApplication,
@@ -197,4 +215,18 @@ __all__ = [
     "TeamTask",
     "MentorSkill",
     "MentorshipFeedback",
+    "CareerReadinessConfig",
+    "CareerReadinessSnapshot",
+    "CredentialRecord",
+    "CredentialVerificationLog",
+    "OpportunitySkillMapping",
+    "LearningResource",
+    "LearningResourceBookmark",
+    "LearningMilestone",
+    "CampusEvent",
+    "EventRegistration",
+    "CommunityAnnouncement",
+    "TeamContribution",
+    "InterviewExperience",
+    "MockInterviewSession",
 ]

@@ -284,6 +284,11 @@ class CompanyProfile(Base):
     target_roles_json: Mapped[list[str]] = mapped_column(
         JSON, default=list, server_default="[]", nullable=False
     )
+    min_academic_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    eligible_departments_json: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default="[]", nullable=False
+    )
+    min_readiness_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 

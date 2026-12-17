@@ -10,6 +10,7 @@ import {
   FileBadge,
   Link2,
   Plus,
+  QrCode,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
@@ -21,7 +22,7 @@ import { Card } from "../../components/ui/Card";
 import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { Input, Textarea } from "../../components/ui/Input";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { ApiError, apiRequest } from "../../lib/api";
+import { ApiError, apiRequest, resolveApiUrl } from "../../lib/api";
 import type { SkillPassportData } from "../../lib/types";
 
 interface SkillsDetailPayload {
@@ -72,16 +73,44 @@ export function PassportPage() {
   const [certUrl, setCertUrl] = useState("");
   const [addingCert, setAddingCert] = useState(false);
 
+  // Module 10 Verified Digital Credentials & QR
+  const [credentials, setCredentials] = useState<
+    Array<{
+      id: string;
+      credential_code: string;
+      credential_type: string;
+      title: string;
+      issuer_name: string;
+      status: string;
+      qr_svg_url: string;
+      verify_path: string;
+    }>
+  >([]);
+  const [generatingBadge, setGeneratingBadge] = useState(false);
+
   const loadPassport = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [pData, sData] = await Promise.all([
+      const [pData, sData, credRows] = await Promise.all([
         apiRequest<SkillPassportData>("/api/v1/passport/me"),
         apiRequest<SkillsDetailPayload>("/api/v1/passport/me/skills"),
+        apiRequest<
+          Array<{
+            id: string;
+            credential_code: string;
+            credential_type: string;
+            title: string;
+            issuer_name: string;
+            status: string;
+            qr_svg_url: string;
+            verify_path: string;
+          }>
+        >("/api/v1/credentials/me").catch(() => []),
       ]);
       setPassport(pData);
       setSkillsDetail(sData);
+      setCredentials(Array.isArray(credRows) ? credRows : []);
       setSlug(pData.slug);
       setVisibility(pData.visibility);
       setHeadline(pData.headline);
@@ -710,6 +739,87 @@ export function PassportPage() {
                 ) : null}
               </Card>
             </div>
+
+            {/* Verified Digital Credentials & QR Ledger (Module 10) */}
+            <Card className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <QrCode className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-ink">
+                      Verified Digital Credentials &amp; QR Verification
+                    </h2>
+                    <p className="text-xs text-muted">
+                      Cryptographically signed credential codes verify authenticity publicly without exposing private student data.
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="px-3 py-1.5 text-xs"
+                  loading={generatingBadge}
+                  onClick={async () => {
+                    setGeneratingBadge(true);
+                    setError(null);
+                    try {
+                      await apiRequest("/api/v1/credentials/passport-badge", { method: "POST" });
+                      setNotice("Passport QR verification credential ready.");
+                      await loadPassport();
+                    } catch (err) {
+                      setError(err instanceof ApiError ? err.message : "Could not generate passport QR badge.");
+                    } finally {
+                      setGeneratingBadge(false);
+                    }
+                  }}
+                >
+                  <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                  Generate Passport QR Badge
+                </Button>
+              </div>
+              {credentials.length === 0 ? (
+                <p className="text-sm text-muted">
+                  Add a certificate or generate a Passport QR badge to create your verifiable credentials ledger.
+                </p>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {credentials.map((cred) => (
+                    <div
+                      key={cred.id}
+                      className="flex items-start justify-between gap-3 rounded-lg border border-border bg-surface p-3 text-xs"
+                    >
+                      <div className="space-y-1">
+                        <Badge
+                          tone={
+                            cred.status === "verified"
+                              ? "primary"
+                              : cred.status === "pending"
+                              ? "warning"
+                              : "danger"
+                          }
+                        >
+                          {cred.status}
+                        </Badge>
+                        <p className="font-semibold text-ink">{cred.title}</p>
+                        <p className="text-muted">{cred.issuer_name}</p>
+                        <p className="font-mono text-[11px] text-primary">{cred.credential_code}</p>
+                        <Link
+                          to={cred.verify_path}
+                          className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          Open Public Verification <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </div>
+                      <img
+                        src={resolveApiUrl(cred.qr_svg_url)}
+                        alt={`QR ${cred.credential_code}`}
+                        className="h-16 w-16 shrink-0 rounded border border-border bg-white p-1"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
           </>
         )}
       </div>

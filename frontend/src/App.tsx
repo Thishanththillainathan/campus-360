@@ -11,7 +11,13 @@ import { GapAnalysisPage } from "./pages/GapAnalysisPage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { AdminDashboardPage } from "./modules/admin/AdminDashboardPage";
 import { AchievementCenter } from "./modules/achievements/AchievementCenter";
+import { CampusConnectPage } from "./modules/campus-connect/CampusConnectPage";
+import { CareerIntelligencePage } from "./modules/career-intelligence/CareerIntelligencePage";
+import { VerifyCredentialPage } from "./modules/credentials/VerifyCredentialPage";
+import { GrowthAnalyticsPage } from "./modules/growth-analytics/GrowthAnalyticsPage";
+import { LearningCenterPage } from "./modules/learning/LearningCenterPage";
 import { MentorshipHub } from "./modules/mentorship/MentorshipHub";
 import { OpportunityHub } from "./modules/opportunities/OpportunityHub";
 import { PassportPage } from "./modules/passport/PassportPage";
@@ -41,6 +47,48 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/passport/:slug" element={<PublicPassportPage />} />
+          <Route path="/verify" element={<VerifyCredentialPage />} />
+          <Route path="/verify/:credentialCode" element={<VerifyCredentialPage />} />
+          <Route
+            path="/career-intelligence"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <CareerIntelligencePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/growth-analytics"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <GrowthAnalyticsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/campus-connect"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <CampusConnectPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/learning-center"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <LearningCenterPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/passport"
             element={

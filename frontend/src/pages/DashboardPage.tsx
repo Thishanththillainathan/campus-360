@@ -295,6 +295,18 @@ export function DashboardPage() {
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
+              <Link to="/career-intelligence" className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary-soft px-3 py-1.5 font-semibold text-primary hover:border-primary">
+                Career Intelligence
+              </Link>
+              <Link to="/growth-analytics" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                Growth Analytics
+              </Link>
+              <Link to="/learning-center" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                Learning Library
+              </Link>
+              <Link to="/campus-connect" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                Campus Connect
+              </Link>
               <Link to="/projects" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
                 <FolderGit2 className="h-3.5 w-3.5 text-primary" /> My Projects
               </Link>

@@ -93,7 +93,7 @@ class Certificate(Base):
     __tablename__ = "certificates"
     __table_args__ = (
         CheckConstraint(
-            "verification_status IN ('pending', 'verified', 'rejected')",
+            "verification_status IN ('pending', 'verified', 'rejected', 'revoked')",
             name="ck_certificate_verification_status",
         ),
     )
@@ -105,11 +105,13 @@ class Certificate(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     issuer: Mapped[str] = mapped_column(String(180), nullable=False)
     issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expires_at: Mapped[date | None] = mapped_column(Date, nullable=True)
     credential_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
     file_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     verification_status: Mapped[str] = mapped_column(
         String(24), default="pending", server_default="pending", index=True, nullable=False
     )
+    review_remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

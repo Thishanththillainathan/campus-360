@@ -12,6 +12,7 @@ from app.engine.competency import compute_evidence_confidence
 from app.models.achievements import AchievementDefinition, UserAchievement, UserPoints, UserStreak
 from app.models.assessment import QuizAttempt, SkillEvidence, StudentSkill
 from app.models.career import Skill
+from app.models.credentials import CredentialRecord
 from app.models.lab_and_placement import ProjectSubmission
 from app.models.passport import Certificate, PassportEvidence, PassportSkill, SkillPassport
 from app.models.roadmap import ProgressHistory, RoadmapTask
@@ -32,6 +33,7 @@ from app.schemas.passport import (
     PublicPassportResponse,
 )
 from app.services.achievement_service import record_learning_activity
+from app.services.credential_service import issue_or_get_credential
 
 router = APIRouter(prefix="/passport", tags=["passport"])
 
@@ -491,6 +493,18 @@ def add_certificate(
     db.commit()
     db.refresh(cert)
 
+    issue_or_get_credential(
+        db,
+        user_id=current_user.id,
+        credential_type="certificate",
+        reference_id=cert.id,
+        title=cert.title,
+        issuer_name=cert.issuer,
+        description=f"Uploaded certificate from {cert.issuer}",
+        initial_status="pending",
+    )
+    db.commit()
+
     record_learning_activity(
         db,
         user_id=current_user.id,
@@ -527,6 +541,15 @@ def delete_certificate(
     )
     if cert is None:
         raise HTTPException(status_code=404, detail="Certificate not found.")
+    cred = db.scalar(
+        select(CredentialRecord).where(
+            CredentialRecord.user_id == current_user.id,
+            CredentialRecord.credential_type == "certificate",
+            CredentialRecord.reference_id == cert.id,
+        )
+    )
+    if cred is not None:
+        db.delete(cred)
     db.delete(cert)
     db.commit()
     return {"message": "Certificate removed"}

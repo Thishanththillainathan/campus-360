@@ -9,6 +9,7 @@ from app.email.service import enqueue_email
 from app.email.templates import render_deadline_reminder_email
 from app.models.advanced_learning import RevisionReview
 from app.models.career import Skill
+from app.models.opportunities import Opportunity, OpportunityBookmark
 from app.models.roadmap import StudentTask
 from app.models.user import User
 
@@ -104,6 +105,46 @@ def run_deadline_reminders(db: Session, now: datetime | None = None) -> int:
             institution_id=user.institution_id,
             rendered=rendered,
             idempotency_key=f"deadline:revision:{rev.id}:{due_local.isoformat()}:{days_left}d",
+            deliver_immediately=True,
+        )
+        if row is not None:
+            sent_count += 1
+
+    # 3. Bookmarked Opportunity deadlines (`opportunity_bookmarks` + `opportunities`)
+    opp_rows = db.execute(
+        select(Opportunity, User)
+        .join(OpportunityBookmark, OpportunityBookmark.opportunity_id == Opportunity.id)
+        .join(User, User.id == OpportunityBookmark.user_id)
+        .where(
+            User.is_active.is_(True),
+            Opportunity.status == "active",
+            Opportunity.deadline.is_not(None),
+            Opportunity.deadline >= today_local,
+        )
+    ).all()
+
+    for opp, user in opp_rows:
+        if opp.deadline is None:
+            continue
+        days_left = (opp.deadline - today_local).days
+        if days_left not in intervals:
+            continue
+        rendered = render_deadline_reminder_email(
+            full_name=user.full_name,
+            item_title=opp.title,
+            item_kind=f"Bookmarked {opp.type.title()}",
+            due_date_str=opp.deadline.isoformat(),
+            days_remaining=days_left,
+            app_path="/opportunities",
+        )
+        row = enqueue_email(
+            db,
+            event_type="deadline_reminder",
+            recipient_email=user.email,
+            recipient_user_id=user.id,
+            institution_id=user.institution_id,
+            rendered=rendered,
+            idempotency_key=f"deadline:opp:{opp.id}:{user.id}:{opp.deadline.isoformat()}:{days_left}d",
             deliver_immediately=True,
         )
         if row is not None:

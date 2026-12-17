@@ -5,7 +5,10 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
+    Integer,
+    JSON,
     String,
     Text,
     UniqueConstraint,
@@ -36,6 +39,15 @@ class Opportunity(Base):
     organizer: Mapped[str] = mapped_column(String(180), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     eligibility: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
+    min_academic_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    max_academic_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    eligible_departments_json: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default="[]", nullable=False
+    )
+    min_readiness_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    recommended_career_slugs_json: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default="[]", nullable=False
+    )
     location: Mapped[str] = mapped_column(
         String(160), default="Remote / India", server_default="Remote / India", nullable=False
     )

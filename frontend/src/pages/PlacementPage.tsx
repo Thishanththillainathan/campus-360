@@ -153,7 +153,7 @@ interface PrepTaskItem {
 }
 
 export function PlacementPage() {
-  const [tab, setTab] = useState<"practice" | "coding" | "interviews" | "companies" | "resume" | "analytics">("practice");
+  const [tab, setTab] = useState<"practice" | "coding" | "interviews" | "companies" | "resume" | "analytics" | "ecosystem">("practice");
 
   const [resume, setResume] = useState<ResumeData | null>(null);
   const [headline, setHeadline] = useState("");
@@ -199,6 +199,45 @@ export function PlacementPage() {
   // Prep task form
   const [prepTitle, setPrepTitle] = useState("");
 
+  // Module 15 Ecosystem states
+  const [resumeQuality, setResumeQuality] = useState<{
+    overall_score: number;
+    rules: Array<{ rule: string; passed: boolean; score: number; max_score: number; explanation: string }>;
+    disclaimer: string;
+  } | null>(null);
+  const [experiences, setExperiences] = useState<
+    Array<{
+      id: string;
+      company_name: string;
+      role: string;
+      round_type: string;
+      difficulty: string;
+      outcome: string;
+      experience_summary: string;
+      tips: string;
+      contributor_name: string;
+    }>
+  >([]);
+  const [mockSessions, setMockSessions] = useState<
+    Array<{
+      id: string;
+      interviewer_name: string;
+      role_target: string;
+      company_target: string | null;
+      focus_area: string;
+      scheduled_at: string;
+      status: string;
+      rating: number | null;
+      feedback: string | null;
+    }>
+  >([]);
+  const [expCompany, setExpCompany] = useState("");
+  const [expRole, setExpRole] = useState("");
+  const [expSummary, setExpSummary] = useState("");
+  const [mockRole, setMockRole] = useState("");
+  const [mockInterviewer, setMockInterviewer] = useState("Placement Peer Panel");
+  const [mockDate, setMockDate] = useState("");
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -218,6 +257,9 @@ export function PlacementPage() {
         intRows,
         compRows,
         prepRows,
+        rqData,
+        expRows,
+        mockRows,
       ] = await Promise.all([
         apiRequest<ResumeData>("/api/v1/placement/resume"),
         apiRequest<InterviewPromptItem[]>("/api/v1/placement/interview-prompts"),
@@ -229,6 +271,37 @@ export function PlacementPage() {
         apiRequest<InterviewRecordItem[]>("/api/v1/placement/interviews/me").catch(() => []),
         apiRequest<CompanyProfileItem[]>("/api/v1/placement/companies").catch(() => []),
         apiRequest<PrepTaskItem[]>("/api/v1/placement/prep-tasks").catch(() => []),
+        apiRequest<{
+          overall_score: number;
+          rules: Array<{ rule: string; passed: boolean; score: number; max_score: number; explanation: string }>;
+          disclaimer: string;
+        }>("/api/v1/placement/resume/quality").catch(() => null),
+        apiRequest<
+          Array<{
+            id: string;
+            company_name: string;
+            role: string;
+            round_type: string;
+            difficulty: string;
+            outcome: string;
+            experience_summary: string;
+            tips: string;
+            contributor_name: string;
+          }>
+        >("/api/v1/placement/interview-experiences").catch(() => []),
+        apiRequest<
+          Array<{
+            id: string;
+            interviewer_name: string;
+            role_target: string;
+            company_target: string | null;
+            focus_area: string;
+            scheduled_at: string;
+            status: string;
+            rating: number | null;
+            feedback: string | null;
+          }>
+        >("/api/v1/placement/mock-interviews/me").catch(() => []),
       ]);
       setResume(resData);
       setHeadline(resData.headline);
@@ -242,6 +315,9 @@ export function PlacementPage() {
       setInterviews(Array.isArray(intRows) ? intRows : []);
       setCompanies(Array.isArray(compRows) ? compRows : []);
       setPrepTasks(Array.isArray(prepRows) ? prepRows : []);
+      setResumeQuality(rqData);
+      setExperiences(Array.isArray(expRows) ? expRows : []);
+      setMockSessions(Array.isArray(mockRows) ? mockRows : []);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : "Could not load placement tools.");
     } finally {
@@ -459,6 +535,7 @@ export function PlacementPage() {
               ["companies", "Company Prep"],
               ["resume", "Resume & JD Match"],
               ["analytics", "Placement Analytics"],
+              ["ecosystem", "Resume Quality & Mocks"],
             ] as [typeof tab, string][]
           ).map(([key, label]) => (
             <button
@@ -804,6 +881,158 @@ export function PlacementPage() {
               </Card>
             </div>
           ) : null
+        ) : tab === "ecosystem" ? (
+          <div className="space-y-6">
+            <Card className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-serif text-xl font-semibold text-ink">
+                    Rule-Based Resume Quality Analyzer
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Deterministic evaluation of structure, action verbs, quantified metrics, and verified CAMPUS 360 backing.
+                  </p>
+                </div>
+                {resumeQuality ? (
+                  <Badge tone={resumeQuality.overall_score >= 70 ? "primary" : "warning"}>
+                    Score: {resumeQuality.overall_score}/100
+                  </Badge>
+                ) : null}
+              </div>
+              {resumeQuality ? (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {resumeQuality.rules.map((r) => (
+                    <div key={r.rule} className="rounded-lg border border-border bg-surface p-3 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">{r.rule}</span>
+                        <Badge tone={r.passed ? "primary" : "warning"}>
+                          {r.score}/{r.max_score}
+                        </Badge>
+                      </div>
+                      <p className="text-muted">{r.explanation}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-muted">Save a resume profile to inspect rule-based quality checks.</p>
+              )}
+            </Card>
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Card className="space-y-4">
+                <h2 className="font-serif text-xl font-semibold text-ink">Mock Interview Scheduler</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await apiRequest("/api/v1/placement/mock-interviews", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          role_target: mockRole,
+                          interviewer_name: mockInterviewer,
+                          scheduled_at: mockDate ? new Date(mockDate).toISOString() : new Date(Date.now() + 86400000).toISOString(),
+                        }),
+                      });
+                      setMockRole("");
+                      setNotice("Mock interview scheduled.");
+                      await loadAll();
+                    } catch (err) {
+                      setError(err instanceof ApiError ? err.message : "Could not schedule mock interview.");
+                    }
+                  }}
+                  className="grid gap-2 sm:grid-cols-2"
+                >
+                  <Input label="Target Role" required value={mockRole} onChange={(e) => setMockRole(e.target.value)} />
+                  <Input label="Interviewer / Peer" required value={mockInterviewer} onChange={(e) => setMockInterviewer(e.target.value)} />
+                  <Input label="Date & Time" type="datetime-local" value={mockDate} onChange={(e) => setMockDate(e.target.value)} />
+                  <div className="flex items-end">
+                    <Button type="submit" className="w-full">Schedule Mock Interview</Button>
+                  </div>
+                </form>
+                <div className="space-y-2 text-xs">
+                  {mockSessions.map((ms) => (
+                    <div key={ms.id} className="flex items-center justify-between rounded-lg border border-border p-2.5">
+                      <div>
+                        <p className="font-semibold text-ink">{ms.role_target} · {ms.interviewer_name}</p>
+                        <p className="text-muted">{new Date(ms.scheduled_at).toLocaleString()}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge tone={ms.status === "completed" ? "primary" : "warning"}>{ms.status}</Badge>
+                        {ms.status === "scheduled" && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            className="px-2.5 py-1 text-xs"
+                            onClick={async () => {
+                              await apiRequest(`/api/v1/placement/mock-interviews/${ms.id}`, {
+                                method: "PATCH",
+                                body: JSON.stringify({ status: "completed", rating: 4 }),
+                              });
+                              await loadAll();
+                            }}
+                          >
+                            Mark Done
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+
+              <Card className="space-y-4">
+                <h2 className="font-serif text-xl font-semibold text-ink">Interview Experience Repository</h2>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    try {
+                      await apiRequest("/api/v1/placement/interview-experiences", {
+                        method: "POST",
+                        body: JSON.stringify({
+                          company_name: expCompany,
+                          role: expRole,
+                          experience_summary: expSummary,
+                        }),
+                      });
+                      setExpCompany("");
+                      setExpRole("");
+                      setExpSummary("");
+                      setNotice("Interview experience shared.");
+                      await loadAll();
+                    } catch (err) {
+                      setError(err instanceof ApiError ? err.message : "Could not share experience.");
+                    }
+                  }}
+                  className="space-y-2"
+                >
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <Input label="Company" required value={expCompany} onChange={(e) => setExpCompany(e.target.value)} />
+                    <Input label="Role" required value={expRole} onChange={(e) => setExpRole(e.target.value)} />
+                  </div>
+                  <Textarea
+                    label="Rounds & Questions Asked"
+                    required
+                    minLength={15}
+                    rows={2}
+                    value={expSummary}
+                    onChange={(e) => setExpSummary(e.target.value)}
+                  />
+                  <Button type="submit">Share Experience</Button>
+                </form>
+                <div className="max-h-56 space-y-2 overflow-y-auto text-xs">
+                  {experiences.map((ex) => (
+                    <div key={ex.id} className="rounded-lg border border-border bg-surface p-2.5 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-ink">{ex.company_name} · {ex.role}</span>
+                        <Badge tone="neutral">{ex.outcome}</Badge>
+                      </div>
+                      <p className="text-muted">{ex.experience_summary}</p>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+          </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-2">
             <Card className="space-y-4">

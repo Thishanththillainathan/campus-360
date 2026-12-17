@@ -1,14 +1,19 @@
+import re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
 from app.db.session import get_db
+from app.models.assessment import QuizAttempt
+from app.models.campus_and_learning import InterviewExperience, MockInterviewSession
 from app.models.career import Skill
+from app.models.credentials import CareerReadinessSnapshot
 from app.models.lab_and_placement import (
     CodingPracticeLog,
     CompanyProfile,
@@ -24,6 +29,8 @@ from app.models.lab_and_placement import (
     ProjectSubmission,
     ResumeProfile,
 )
+from app.models.passport import Certificate, SkillPassport
+from app.models.student_projects import StudentProject
 from app.models.user import User
 from app.schemas.lab_placement import (
     CodingPracticeCreateRequest,
@@ -53,6 +60,7 @@ from app.schemas.lab_placement import (
     ResumeProfileUpdateRequest,
 )
 from app.services.achievement_service import record_learning_activity
+from app.services.career_intelligence_service import recalculate_readiness_on_event
 from app.services.analysis_service import run_gap_analysis_for_user
 
 router = APIRouter(prefix="/placement", tags=["placement"])
@@ -551,6 +559,7 @@ def submit_placement_attempt(
         reference_id=str(attempt.id),
         idempotency_key=f"place_att:{attempt.id}",
     )
+    recalculate_readiness_on_event(db, current_user, "placement_test_completed")
 
     return PlacementAttemptResponse(
         id=attempt.id,
@@ -1029,3 +1038,350 @@ def delete_preparation_task(
     db.delete(row)
     db.commit()
     return {"message": "Preparation task deleted"}
+
+
+# --- Module 15: Advanced Placement Ecosystem (Resume Analyzer, Interview Experiences, Mock Interviews, Company Eligibility) ---
+
+ACTION_VERBS = {
+    "built",
+    "designed",
+    "implemented",
+    "developed",
+    "engineered",
+    "optimized",
+    "architected",
+    "tested",
+    "deployed",
+    "automated",
+    "led",
+    "created",
+    "improved",
+    "reduced",
+}
+
+
+class InterviewExperienceCreateRequest(BaseModel):
+    company_id: UUID | None = None
+    company_name: str = Field(..., min_length=2, max_length=160)
+    role: str = Field(..., min_length=2, max_length=160)
+    round_type: str = Field(default="Technical + HR", max_length=48)
+    difficulty: str = Field(default="medium", pattern="^(easy|medium|hard)$")
+    outcome: str = Field(default="selected", pattern="^(selected|shortlisted|rejected|pending)$")
+    experience_summary: str = Field(..., min_length=15, max_length=3000)
+    tips: str = Field(default="", max_length=1000)
+    interview_date: date | None = None
+
+
+class MockInterviewCreateRequest(BaseModel):
+    mentor_id: UUID | None = None
+    interviewer_name: str = Field(default="Placement Peer Panel", min_length=2, max_length=160)
+    role_target: str = Field(..., min_length=2, max_length=160)
+    company_target: str | None = Field(default=None, max_length=160)
+    focus_area: str = Field(default="Core CS & Problem Solving", max_length=120)
+    scheduled_at: datetime
+    duration_minutes: int = Field(default=45, ge=15, le=180)
+
+
+class MockInterviewUpdateRequest(BaseModel):
+    status: str | None = Field(default=None, pattern="^(scheduled|completed|cancelled)$")
+    feedback: str | None = Field(default=None, max_length=2000)
+    rating: int | None = Field(default=None, ge=1, le=5)
+
+
+@router.get("/resume/quality")
+def analyze_resume_quality(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Transparent rule-based resume quality evaluation using persisted profile & evidence data."""
+    resume = db.scalar(select(ResumeProfile).where(ResumeProfile.user_id == current_user.id))
+    projects = db.scalars(select(StudentProject).where(StudentProject.user_id == current_user.id)).all()
+    verified_certs = db.scalars(
+        select(Certificate).where(
+            Certificate.user_id == current_user.id, Certificate.verification_status == "verified"
+        )
+    ).all()
+    passed_quizzes = db.scalars(
+        select(QuizAttempt.id).where(QuizAttempt.user_id == current_user.id, QuizAttempt.passed.is_(True))
+    ).all()
+
+    headline = (resume.headline or "") if resume else ""
+    summary = (resume.summary or "") if resume else ""
+    edu = (resume.education_json or []) if resume else []
+    exp = (resume.experience_json or []) if resume else []
+    ach = (resume.achievements_json or []) if resume else []
+
+    combined_text = " ".join(
+        [headline, summary]
+        + [str(item) for item in exp]
+        + [str(a) for a in ach]
+        + [p.description for p in projects]
+    ).lower()
+
+    has_headline = len(headline.strip()) >= 10
+    has_summary = len(summary.strip()) >= 60
+    has_education = len(edu) >= 1
+    has_experience_or_project = len(exp) >= 1 or len(projects) >= 1
+    has_metrics = bool(re.search(r"\b\d+(%|x|ms|s|\+|k)?\b", combined_text))
+    used_verbs = [v for v in ACTION_VERBS if re.search(rf"\b{v}\b", combined_text)]
+    has_action_verbs = len(used_verbs) >= 2
+    has_verified_backing = len(verified_certs) >= 1 or len(passed_quizzes) >= 1
+
+    rules = [
+        {
+            "rule": "Headline & Positioning",
+            "passed": has_headline,
+            "score": 15 if has_headline else 0,
+            "max_score": 15,
+            "explanation": "Headline is concise and descriptive." if has_headline else "Add a target-role headline (>= 10 chars).",
+        },
+        {
+            "rule": "Career Summary Depth",
+            "passed": has_summary,
+            "score": 20 if has_summary else 0,
+            "max_score": 20,
+            "explanation": f"Summary length: {len(summary.strip())} chars." if has_summary else "Write a clear summary (>= 60 chars) highlighting core domain strengths.",
+        },
+        {
+            "rule": "Education & Experience / Projects",
+            "passed": has_education and has_experience_or_project,
+            "score": (10 if has_education else 0) + (15 if has_experience_or_project else 0),
+            "max_score": 25,
+            "explanation": f"{len(edu)} education entries, {len(exp)} experience entries, {len(projects)} mapped projects.",
+        },
+        {
+            "rule": "Quantified Impact Indicators",
+            "passed": has_metrics,
+            "score": 15 if has_metrics else 0,
+            "max_score": 15,
+            "explanation": "Contains measurable numbers or outcomes." if has_metrics else "Add quantifiable numbers (latency, users, %, scale) to project/experience bullets.",
+        },
+        {
+            "rule": "Technical Action Verbs",
+            "passed": has_action_verbs,
+            "score": 15 if has_action_verbs else 0,
+            "max_score": 15,
+            "explanation": (
+                f"Detected strong verbs: {', '.join(sorted(used_verbs)[:5])}."
+                if has_action_verbs
+                else "Use strong action verbs (built, designed, optimized, implemented, tested)."
+            ),
+        },
+        {
+            "rule": "Verified Evidence Alignment",
+            "passed": has_verified_backing,
+            "score": 10 if has_verified_backing else 0,
+            "max_score": 10,
+            "explanation": (
+                f"Backed by {len(passed_quizzes)} passed skill quizzes and {len(verified_certs)} verified certificates."
+                if has_verified_backing
+                else "Pass at least one skill verification quiz or verify a certificate to back resume claims."
+            ),
+        },
+    ]
+    total_score = sum(r["score"] for r in rules)
+    return {
+        "overall_score": total_score,
+        "rules": rules,
+        "disclaimer": "Evaluates deterministic resume structure and evidence alignment, not employer hiring probability.",
+    }
+
+
+@router.get("/interview-experiences")
+def list_interview_experiences(
+    company: str | None = Query(default=None),
+    difficulty: str | None = Query(default=None),
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    stmt = (
+        select(InterviewExperience, User)
+        .join(User, User.id == InterviewExperience.user_id)
+        .order_by(InterviewExperience.created_at.desc())
+        .limit(60)
+    )
+    if difficulty:
+        stmt = stmt.where(InterviewExperience.difficulty == difficulty)
+    rows = db.execute(stmt).all()
+    q_lower = company.strip().lower() if company else None
+    result = []
+    for exp, u in rows:
+        if q_lower and q_lower not in exp.company_name.lower() and q_lower not in exp.role.lower():
+            continue
+        result.append(
+            {
+                "id": str(exp.id),
+                "company_name": exp.company_name,
+                "role": exp.role,
+                "round_type": exp.round_type,
+                "difficulty": exp.difficulty,
+                "outcome": exp.outcome,
+                "experience_summary": exp.experience_summary,
+                "tips": exp.tips,
+                "interview_date": exp.interview_date.isoformat() if exp.interview_date else None,
+                "contributor_name": u.full_name,
+                "created_at": exp.created_at.isoformat(),
+            }
+        )
+    return result
+
+
+@router.post("/interview-experiences", status_code=status.HTTP_201_CREATED)
+def share_interview_experience(
+    payload: InterviewExperienceCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    exp = InterviewExperience(
+        user_id=current_user.id,
+        company_id=payload.company_id,
+        company_name=payload.company_name.strip(),
+        role=payload.role.strip(),
+        round_type=payload.round_type.strip(),
+        difficulty=payload.difficulty,
+        outcome=payload.outcome,
+        experience_summary=payload.experience_summary.strip(),
+        tips=payload.tips.strip(),
+        interview_date=payload.interview_date,
+    )
+    db.add(exp)
+    db.commit()
+    db.refresh(exp)
+    record_learning_activity(
+        db,
+        user_id=current_user.id,
+        points=25,
+        reason=f"Shared interview experience for {exp.company_name}",
+        reference_type="interview_experience",
+        reference_id=str(exp.id),
+        idempotency_key=f"iv_exp:{exp.id}",
+    )
+    return {"id": str(exp.id), "company_name": exp.company_name, "role": exp.role}
+
+
+@router.get("/mock-interviews/me")
+def list_my_mock_interviews(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    rows = db.scalars(
+        select(MockInterviewSession)
+        .where(
+            (MockInterviewSession.user_id == current_user.id)
+            | (MockInterviewSession.mentor_id == current_user.id)
+        )
+        .order_by(MockInterviewSession.scheduled_at.desc())
+    ).all()
+    return [
+        {
+            "id": str(m.id),
+            "interviewer_name": m.interviewer_name,
+            "role_target": m.role_target,
+            "company_target": m.company_target,
+            "focus_area": m.focus_area,
+            "scheduled_at": m.scheduled_at.isoformat(),
+            "duration_minutes": m.duration_minutes,
+            "status": m.status,
+            "feedback": m.feedback,
+            "rating": m.rating,
+        }
+        for m in rows
+    ]
+
+
+@router.post("/mock-interviews", status_code=status.HTTP_201_CREATED)
+def schedule_mock_interview(
+    payload: MockInterviewCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    sess = MockInterviewSession(
+        user_id=current_user.id,
+        mentor_id=payload.mentor_id,
+        interviewer_name=payload.interviewer_name.strip(),
+        role_target=payload.role_target.strip(),
+        company_target=payload.company_target.strip() if payload.company_target else None,
+        focus_area=payload.focus_area.strip(),
+        scheduled_at=payload.scheduled_at,
+        duration_minutes=payload.duration_minutes,
+        status="scheduled",
+    )
+    db.add(sess)
+    db.commit()
+    db.refresh(sess)
+    return {"id": str(sess.id), "role_target": sess.role_target, "status": sess.status}
+
+
+@router.patch("/mock-interviews/{session_id}")
+def update_mock_interview(
+    session_id: UUID,
+    payload: MockInterviewUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    sess = db.scalar(
+        select(MockInterviewSession).where(
+            MockInterviewSession.id == session_id,
+            (MockInterviewSession.user_id == current_user.id)
+            | (MockInterviewSession.mentor_id == current_user.id),
+        )
+    )
+    if sess is None:
+        raise HTTPException(status_code=404, detail="Mock interview session not found.")
+    for field, val in payload.model_dump(exclude_unset=True).items():
+        setattr(sess, field, val)
+    db.commit()
+    return {"id": str(sess.id), "status": sess.status, "rating": sess.rating, "feedback": sess.feedback}
+
+
+@router.get("/companies/eligibility")
+def evaluate_company_eligibility(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    companies = db.scalars(
+        select(CompanyProfile).where(CompanyProfile.is_active.is_(True)).order_by(CompanyProfile.name.asc())
+    ).all()
+    passport = db.scalar(select(SkillPassport).where(SkillPassport.user_id == current_user.id))
+    latest_snap = db.scalar(
+        select(CareerReadinessSnapshot.total_score)
+        .where(CareerReadinessSnapshot.user_id == current_user.id)
+        .order_by(CareerReadinessSnapshot.created_at.desc())
+        .limit(1)
+    )
+    readiness = float(latest_snap) if latest_snap is not None else None
+    yr = passport.academic_year if passport else None
+
+    out = []
+    for c in companies:
+        reasons = []
+        status_label = "eligible"
+        if c.min_academic_year is not None:
+            if yr is None:
+                status_label = "missing_info"
+                reasons.append(f"Set Academic Year in Skill Passport (min year {c.min_academic_year}).")
+            elif yr < c.min_academic_year:
+                status_label = "ineligible"
+                reasons.append(f"Academic Year {yr} < minimum {c.min_academic_year}.")
+        if c.min_readiness_score is not None:
+            if readiness is None:
+                if status_label != "ineligible":
+                    status_label = "missing_info"
+                reasons.append(f"Calculate Career Readiness Score (min {c.min_readiness_score:.0f}%).")
+            elif readiness < c.min_readiness_score:
+                status_label = "ineligible"
+                reasons.append(f"Readiness Score {readiness:.1f}% < {c.min_readiness_score:.0f}%.")
+        out.append(
+            {
+                "id": str(c.id),
+                "slug": c.slug,
+                "name": c.name,
+                "industry": c.industry,
+                "eligibility_criteria": c.eligibility_criteria,
+                "eligibility_status": status_label,
+                "reasons": reasons or ["All configured eligibility thresholds satisfied."],
+                "target_roles": c.target_roles_json or [],
+                "prep_checklist": c.prep_checklist_json or [],
+            }
+        )
+    return out

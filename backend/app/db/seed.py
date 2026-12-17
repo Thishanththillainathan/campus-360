@@ -13,6 +13,7 @@ from app.db.seed_data.web_data_skills import WEB_AND_DATA_SKILLS
 from app.db.seed_assessments import seed_assessment_templates
 from app.db.seed_domain_catalogue import seed_all_domains
 from app.db.seed_ecosystem import seed_ecosystem
+from app.db.seed_ecosystem_upgrade import seed_ecosystem_upgrade
 from app.db.seed_lab_placement import seed_lab_and_placement
 from app.db.seed_semifinal import seed_semifinal_modules
 from app.db.seed_taxonomy import seed_taxonomy
@@ -185,6 +186,7 @@ def seed_database(db: Session) -> dict[str, int]:
     eco_summary = seed_ecosystem(db)
     domain_catalog = seed_all_domains(db)
     semifinal_summary = seed_semifinal_modules(db)
+    upgrade_summary = seed_ecosystem_upgrade(db)
     return {
         "careers": len(CAREERS_SEED) + uni_summary["extra_careers"],
         "skills": len(all_skills) + uni_summary["extra_skills"],
@@ -195,6 +197,7 @@ def seed_database(db: Session) -> dict[str, int]:
         **eco_summary,
         **tax_summary,
         **semifinal_summary,
+        **upgrade_summary,
     }
 
 

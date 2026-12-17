@@ -159,6 +159,8 @@ class CommunityGroup(Base):
     slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     group_type: Mapped[str] = mapped_column(String(32), default="study_group", nullable=False)
+    category: Mapped[str] = mapped_column(String(60), default="academic", server_default="academic", nullable=False)
+    join_policy: Mapped[str] = mapped_column(String(24), default="open", server_default="open", nullable=False)
     domain_slug: Mapped[str | None] = mapped_column(String(80), index=True, nullable=True)
     description: Mapped[str] = mapped_column(Text, nullable=False)
     created_by: Mapped[UUID | None] = mapped_column(
@@ -182,6 +184,7 @@ class GroupMembership(Base):
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
     )
     member_role: Mapped[str] = mapped_column(String(24), default="member", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="active", server_default="active", nullable=False)
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
