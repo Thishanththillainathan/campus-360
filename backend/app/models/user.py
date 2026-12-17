@@ -98,6 +98,9 @@ class StudentProfile(Base):
     career_goals: Mapped[str | None] = mapped_column(Text, nullable=True)
     interests: Mapped[str | None] = mapped_column(Text, nullable=True)
     onboarding_completed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    leaderboard_opt_in: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default="true", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

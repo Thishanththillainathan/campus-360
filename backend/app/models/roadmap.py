@@ -90,6 +90,14 @@ class RoadmapTask(Base):
     priority_score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
 
 
+class TaskCategory(Base):
+    __tablename__ = "task_categories"
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
 class StudentTask(Base):
     __tablename__ = "student_tasks"
 
@@ -100,11 +108,81 @@ class StudentTask(Base):
     roadmap_task_id: Mapped[UUID | None] = mapped_column(
         Uuid, ForeignKey("roadmap_tasks.id", ondelete="SET NULL"), index=True, nullable=True
     )
+    category_id: Mapped[UUID | None] = mapped_column(
+        Uuid, ForeignKey("task_categories.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    task_kind: Mapped[str] = mapped_column(
+        String(24), default="study", server_default="study", nullable=False
+    )
+    subject: Mapped[str | None] = mapped_column(String(120), nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, index=True, nullable=True)
     priority: Mapped[str] = mapped_column(String(16), default="medium", nullable=False)
     status: Mapped[str] = mapped_column(String(16), default="todo", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class StudentEvent(Base):
+    __tablename__ = "student_events"
+    __table_args__ = (
+        CheckConstraint(
+            "event_type IN ('academic', 'class', 'exam', 'workshop', 'personal')",
+            name="ck_student_event_type",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    event_type: Mapped[str] = mapped_column(
+        String(32), default="academic", server_default="academic", index=True, nullable=False
+    )
+    start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
+    end_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class LearningGoal(Base):
+    __tablename__ = "learning_goals"
+    __table_args__ = (
+        CheckConstraint(
+            "goal_period IN ('weekly', 'monthly', 'milestone')",
+            name="ck_learning_goal_period",
+        ),
+        CheckConstraint(
+            "status IN ('active', 'completed', 'paused')",
+            name="ck_learning_goal_status",
+        ),
+        CheckConstraint("progress >= 0 AND progress <= 100", name="ck_learning_goal_progress"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    goal_period: Mapped[str] = mapped_column(
+        String(24), default="weekly", server_default="weekly", nullable=False
+    )
+    target_date: Mapped[date | None] = mapped_column(Date, index=True, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(24), default="active", server_default="active", index=True, nullable=False
+    )
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

@@ -40,8 +40,31 @@ class MentorProfile(Base):
     bio: Mapped[str] = mapped_column(Text, default="", nullable=False)
     availability_note: Mapped[str] = mapped_column(String(200), default="", nullable=False)
     is_accepting_requests: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_peer_mentor: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", index=True, nullable=False
+    )
+    experience: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    interests: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    status: Mapped[str] = mapped_column(
+        String(24), default="active", server_default="active", nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class MentorSkill(Base):
+    __tablename__ = "mentor_skills"
+    __table_args__ = (
+        UniqueConstraint("mentor_id", "skill_id", name="uq_mentor_skill_pair"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    mentor_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("mentor_profiles.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    skill_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("skills.id", ondelete="CASCADE"), index=True, nullable=False
     )
 
 
@@ -62,6 +85,7 @@ class MentorRelationship(Base):
     consent_granted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     consent_granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    learning_objectives: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -78,6 +102,31 @@ class MentorshipSession(Base):
     topic: Mapped[str] = mapped_column(String(200), nullable=False)
     feedback_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(24), default="scheduled", nullable=False)
+    duration_minutes: Mapped[int] = mapped_column(
+        Integer, default=45, server_default="45", nullable=False
+    )
+    meeting_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+class MentorshipFeedback(Base):
+    __tablename__ = "mentorship_feedback"
+    __table_args__ = (
+        UniqueConstraint("session_id", "author_id", name="uq_mentorship_feedback_session_author"),
+        CheckConstraint("rating >= 1 AND rating <= 5", name="ck_mentorship_feedback_rating"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("mentorship_sessions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    author_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    comments: Mapped[str] = mapped_column(Text, default="", server_default="", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

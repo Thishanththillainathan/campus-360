@@ -11,6 +11,12 @@ import { GapAnalysisPage } from "./pages/GapAnalysisPage";
 import { GovernancePage } from "./pages/GovernancePage";
 import { LandingPage } from "./pages/LandingPage";
 import { LoginPage } from "./pages/LoginPage";
+import { AchievementCenter } from "./modules/achievements/AchievementCenter";
+import { MentorshipHub } from "./modules/mentorship/MentorshipHub";
+import { OpportunityHub } from "./modules/opportunities/OpportunityHub";
+import { PassportPage } from "./modules/passport/PassportPage";
+import { PublicPassportPage } from "./modules/passport/PublicPassportPage";
+import { TeamsPage } from "./modules/teams/TeamsPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { PlacementPage } from "./pages/PlacementPage";
 import { PlannerPage } from "./pages/PlannerPage";
@@ -34,6 +40,47 @@ export default function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/passport/:slug" element={<PublicPassportPage />} />
+          <Route
+            path="/passport"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <PassportPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/opportunities"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <OpportunityHub />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/achievements"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <AchievementCenter />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <TeamsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/mentorship"
+            element={
+              <ProtectedRoute requireOnboarding>
+                <MentorshipHub />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/onboarding"
             element={

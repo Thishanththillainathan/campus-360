@@ -305,6 +305,10 @@ export interface PlannerTaskItem {
   id: string;
   roadmap_task_id: string | null;
   roadmap_task_title: string | null;
+  category_id?: string | null;
+  category_name?: string | null;
+  task_kind?: string;
+  subject?: string | null;
   title: string;
   notes: string | null;
   due_date: string | null;
@@ -331,3 +335,289 @@ export const CAREER_OPTIONS = [
     summary: "SQL, Python data wrangling, statistics, experimentation, and executive visualization.",
   },
 ] as const;
+
+// --- Semi-Final Modules Types ---
+
+export interface PassportSkillItem {
+  skill_id: string;
+  skill_slug: string;
+  skill_name: string;
+  category: string;
+  competency_level: number;
+  source: string;
+  confidence: number;
+  is_verified: boolean;
+  updated_at: string;
+}
+
+export interface CertificateItem {
+  id: string;
+  title: string;
+  issuer: string;
+  issue_date: string | null;
+  credential_id: string | null;
+  file_url: string | null;
+  verification_status: string;
+  created_at: string;
+}
+
+export interface PassportEvidenceItem {
+  id: string;
+  evidence_id: string;
+  skill_slug: string;
+  skill_name: string;
+  evidence_type: string;
+  title: string | null;
+  url: string | null;
+  created_at: string;
+}
+
+export interface PassportProjectSummary {
+  id: string;
+  title: string;
+  category: string;
+  github_url: string | null;
+  demo_url: string | null;
+  skills: string[];
+  approved_evidence_count: number;
+  pending_evidence_count: number;
+}
+
+export interface PassportAchievementSummary {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  points: number;
+  earned_at: string;
+}
+
+export interface PassportAnalytics {
+  total_skills_assessed: number;
+  verified_skills_count: number;
+  competency_distribution: Record<string, number>;
+  projects_completed: number;
+  certificates_earned: number;
+  achievements_earned: number;
+  total_points: number;
+  current_streak: number;
+}
+
+export interface SkillPassportData {
+  id?: string;
+  user_id?: string;
+  full_name: string;
+  email?: string | null;
+  slug: string;
+  visibility: "public" | "private";
+  headline: string;
+  summary: string;
+  avatar_url: string | null;
+  university: string | null;
+  department: string | null;
+  academic_year: number | null;
+  career_interests: string | null;
+  technical_interests: string | null;
+  skills: PassportSkillItem[];
+  certificates: CertificateItem[];
+  evidence: PassportEvidenceItem[];
+  projects: PassportProjectSummary[];
+  achievements: PassportAchievementSummary[];
+  analytics: PassportAnalytics;
+  updated_at: string;
+}
+
+export interface OpportunityItem {
+  id: string;
+  title: string;
+  type: string;
+  organizer: string;
+  description: string;
+  eligibility: string;
+  location: string;
+  application_url: string;
+  deadline: string | null;
+  status: string;
+  is_expired: boolean;
+  is_bookmarked: boolean;
+  my_application_id: string | null;
+  my_application_status: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OpportunityApplicationItem {
+  id: string;
+  opportunity_id: string;
+  opportunity_title: string;
+  opportunity_type: string;
+  organizer: string;
+  deadline: string | null;
+  application_url: string;
+  status: string;
+  applied_at: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentProjectSkillItem {
+  skill_id: string;
+  skill_slug: string;
+  skill_name: string;
+  category: string;
+  proficiency_note: string | null;
+  verification_state: string;
+}
+
+export interface StudentProjectEvidenceItem {
+  id: string;
+  project_id: string;
+  evidence_url: string;
+  evidence_type: string;
+  description: string | null;
+  status: string;
+  reviews: Array<{
+    id: string;
+    reviewer_id: string | null;
+    reviewer_name: string | null;
+    status: string;
+    remarks: string;
+    reviewed_at: string;
+  }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StudentProjectItem {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string;
+  category: string;
+  technologies: string[];
+  start_date: string | null;
+  completion_date: string | null;
+  github_url: string | null;
+  demo_url: string | null;
+  skills: StudentProjectSkillItem[];
+  evidence: StudentProjectEvidenceItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AchievementItem {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  criteria_type: string;
+  criteria_threshold: number;
+  points: number;
+  badge_icon: string;
+  earned: boolean;
+  earned_at: string | null;
+}
+
+export interface MyAchievementsData {
+  total_points: number;
+  leaderboard_opt_in: boolean;
+  current_streak: number;
+  longest_streak: number;
+  last_activity_date: string | null;
+  earned_achievements: AchievementItem[];
+  available_achievements: AchievementItem[];
+  point_history: Array<{
+    id: string;
+    points: number;
+    reason: string;
+    reference_type: string | null;
+    reference_id: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface LeaderboardData {
+  scope: string;
+  my_rank: number | null;
+  my_points: number;
+  leaderboard_opt_in: boolean;
+  entries: Array<{
+    rank: number;
+    user_id: string;
+    full_name: string;
+    college: string | null;
+    total_points: number;
+    badges_count: number;
+    current_streak: number;
+    is_current_user: boolean;
+  }>;
+}
+
+export interface StudentEventItem {
+  id: string;
+  title: string;
+  event_type: "academic" | "class" | "exam" | "workshop" | "personal";
+  start_at: string;
+  end_at: string | null;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LearningGoalItem {
+  id: string;
+  title: string;
+  goal_period: "weekly" | "monthly" | "milestone";
+  target_date: string | null;
+  status: "active" | "completed" | "paused";
+  progress: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamItem {
+  id: string;
+  owner_id: string;
+  owner_name: string;
+  name: string;
+  description: string;
+  category: string;
+  project_id: string | null;
+  max_members: number;
+  visibility: string;
+  member_count: number;
+  is_member: boolean;
+  is_owner: boolean;
+  my_request_status: string | null;
+  required_skills: Array<{ skill_id: string; skill_slug: string; skill_name: string }>;
+  members: Array<{
+    id: string;
+    user_id: string;
+    full_name: string;
+    role: string;
+    responsibilities: string | null;
+    joined_at: string;
+  }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PeerMentorItem {
+  id: string;
+  user_id: string;
+  full_name: string;
+  role: string;
+  headline: string;
+  bio: string;
+  experience: string | null;
+  interests: string | null;
+  availability_note: string;
+  is_accepting_requests: boolean;
+  is_peer_mentor: boolean;
+  status: string;
+  skills: Array<{ skill_id: string; skill_slug: string; skill_name: string }>;
+  average_rating: number | null;
+  completed_sessions: number;
+}

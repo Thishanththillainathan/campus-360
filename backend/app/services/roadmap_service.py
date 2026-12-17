@@ -21,6 +21,7 @@ from app.schemas.roadmap import (
     RoadmapStageResponse,
     RoadmapTaskResponse,
 )
+from app.services.achievement_service import record_learning_activity
 from app.services.analysis_service import (
     record_recalculation_snapshot,
     run_gap_analysis_for_user,
@@ -310,6 +311,15 @@ def complete_roadmap_task(
                 )
             )
         db.commit()
+        record_learning_activity(
+            db,
+            user_id=user.id,
+            points=30,
+            reason=f"Completed roadmap milestone: {lt.title}",
+            reference_type="roadmap_task",
+            reference_id=str(rt.id),
+            idempotency_key=f"roadmap_task:{rt.id}",
+        )
 
     rt_completed_at = rt.completed_at
     rt_priority_score = rt.priority_score

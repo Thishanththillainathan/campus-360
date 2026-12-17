@@ -14,6 +14,7 @@ from app.db.seed_assessments import seed_assessment_templates
 from app.db.seed_domain_catalogue import seed_all_domains
 from app.db.seed_ecosystem import seed_ecosystem
 from app.db.seed_lab_placement import seed_lab_and_placement
+from app.db.seed_semifinal import seed_semifinal_modules
 from app.db.seed_taxonomy import seed_taxonomy
 from app.db.seed_universal import seed_universal_catalog
 from app.db.session import SessionLocal
@@ -183,6 +184,7 @@ def seed_database(db: Session) -> dict[str, int]:
     lab_summary = seed_lab_and_placement(db)
     eco_summary = seed_ecosystem(db)
     domain_catalog = seed_all_domains(db)
+    semifinal_summary = seed_semifinal_modules(db)
     return {
         "careers": len(CAREERS_SEED) + uni_summary["extra_careers"],
         "skills": len(all_skills) + uni_summary["extra_skills"],
@@ -192,6 +194,7 @@ def seed_database(db: Session) -> dict[str, int]:
         **lab_summary,
         **eco_summary,
         **tax_summary,
+        **semifinal_summary,
     }
 
 

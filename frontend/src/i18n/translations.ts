@@ -4,14 +4,19 @@ export interface TranslationPack {
   localeName: string;
   nav: {
     dashboard: string;
+    passport: string;
     assess: string;
     gaps: string;
     roadmap: string;
+    opportunities: string;
     planner: string;
     careers: string;
     taxonomy: string;
     projects: string;
+    achievements: string;
     placement: string;
+    teams: string;
+    mentorship: string;
     ecosystem: string;
     governance: string;
     logout: string;
@@ -37,14 +42,19 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationPack> = {
     localeName: "English",
     nav: {
       dashboard: "Dashboard",
+      passport: "Passport",
       assess: "Assess",
       gaps: "Gaps",
       roadmap: "Roadmap",
+      opportunities: "Opportunities",
       planner: "Planner",
       careers: "Careers",
       taxonomy: "Domains",
       projects: "Projects",
+      achievements: "Achievements",
       placement: "Placement",
+      teams: "Teams",
+      mentorship: "Mentorship",
       ecosystem: "Ecosystem",
       governance: "Governance",
       logout: "Logout",
@@ -70,14 +80,19 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationPack> = {
     localeName: "தமிழ் (Tamil)",
     nav: {
       dashboard: "முகப்பு",
+      passport: "திறன் அடையாளம்",
       assess: "மதிப்பீடு",
       gaps: "இடைவெளி",
       roadmap: "வழிகாட்டி",
+      opportunities: "வாய்ப்புகள்",
       planner: "திட்டமிடல்",
       careers: "தொழில்",
       taxonomy: "துறைகள்",
       projects: "திட்டங்கள்",
+      achievements: "சாதனைகள்",
       placement: "வேலைவாய்ப்பு",
+      teams: "குழுக்கள்",
+      mentorship: "வழிகாட்டல்",
       ecosystem: "சமூகம்",
       governance: "அணுகல் & தரம்",
       logout: "வெளியேறு",
@@ -103,14 +118,19 @@ export const TRANSLATIONS: Record<LocaleCode, TranslationPack> = {
     localeName: "हिन्दी (Hindi)",
     nav: {
       dashboard: "डैशबोर्ड",
+      passport: "स्किल पासपोर्ट",
       assess: "मूल्यांकन",
       gaps: "कौशल अंतर",
       roadmap: "रोडमैप",
+      opportunities: "अवसर",
       planner: "योजनाकार",
       careers: "करियर",
       taxonomy: "क्षेत्र",
       projects: "प्रोजेक्ट्स",
+      achievements: "उपलब्धियां",
       placement: "प्लेसमेंट",
+      teams: "टीम",
+      mentorship: "मेंटरशिप",
       ecosystem: "समुदाय",
       governance: "पहुँच और शासन",
       logout: "लॉगआउट",

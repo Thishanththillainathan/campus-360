@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, CheckSquare, Compass } from "lucide-react";
+import { ArrowRight, Award, Briefcase, Calendar, CheckSquare, Compass, FileBadge, Flame, FolderGit2, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   ReadinessHistoryChart,
@@ -15,13 +15,23 @@ import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { Skeleton } from "../components/ui/Skeleton";
 import { ApiError, apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import type { GapAnalysis, ProgressSnapshot, RoadmapResponse } from "../lib/types";
+import type {
+  GapAnalysis,
+  MyAchievementsData,
+  OpportunityApplicationItem,
+  ProgressSnapshot,
+  RoadmapResponse,
+  SkillPassportData,
+} from "../lib/types";
 
 export function DashboardPage() {
   const { user, profile } = useAuth();
   const [analysis, setAnalysis] = useState<GapAnalysis | null>(null);
   const [roadmap, setRoadmap] = useState<RoadmapResponse | null>(null);
   const [history, setHistory] = useState<ProgressSnapshot[]>([]);
+  const [passport, setPassport] = useState<SkillPassportData | null>(null);
+  const [achievements, setAchievements] = useState<MyAchievementsData | null>(null);
+  const [oppAppsCount, setOppAppsCount] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,14 +39,20 @@ export function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [gapData, roadmapData, progressData] = await Promise.all([
+      const [gapData, roadmapData, progressData, passData, achData, appRows] = await Promise.all([
         apiRequest<GapAnalysis>("/api/v1/analysis"),
         apiRequest<RoadmapResponse>("/api/v1/roadmap"),
         apiRequest<ProgressSnapshot[]>("/api/v1/progress"),
+        apiRequest<SkillPassportData>("/api/v1/passport/me").catch(() => null),
+        apiRequest<MyAchievementsData>("/api/v1/achievements/me").catch(() => null),
+        apiRequest<OpportunityApplicationItem[]>("/api/v1/opportunities/my-applications").catch(() => []),
       ]);
       setAnalysis(gapData);
       setRoadmap(roadmapData);
       setHistory(progressData);
+      setPassport(passData);
+      setAchievements(achData);
+      setOppAppsCount(Array.isArray(appRows) ? appRows.length : 0);
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : "Could not load dashboard metrics.");
     } finally {
@@ -220,6 +236,78 @@ export function DashboardPage() {
                 ))}
               </div>
             </section>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Link to="/passport" className="block">
+                <Card className="h-full hover:border-primary/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium uppercase text-muted">Skill Passport</span>
+                    <FileBadge className="h-4 w-4 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="mt-2 font-serif text-xl font-semibold text-ink">
+                    {passport?.analytics.total_skills_assessed ?? 0} Skills ·{" "}
+                    {passport?.analytics.certificates_earned ?? 0} Certs
+                  </p>
+                  <p className="mt-1 text-xs text-primary">Manage public portfolio →</p>
+                </Card>
+              </Link>
+
+              <Link to="/achievements" className="block">
+                <Card className="h-full hover:border-primary/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium uppercase text-muted">Points &amp; Streak</span>
+                    <Flame className="h-4 w-4 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="mt-2 font-serif text-xl font-semibold text-ink">
+                    {achievements?.total_points ?? 0} pts · {achievements?.current_streak ?? 0}d streak
+                  </p>
+                  <p className="mt-1 text-xs text-primary">
+                    {achievements?.earned_achievements.length ?? 0} badges earned →
+                  </p>
+                </Card>
+              </Link>
+
+              <Link to="/opportunities" className="block">
+                <Card className="h-full hover:border-primary/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium uppercase text-muted">Opportunities</span>
+                    <Briefcase className="h-4 w-4 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="mt-2 font-serif text-xl font-semibold text-ink">
+                    {oppAppsCount} Tracked
+                  </p>
+                  <p className="mt-1 text-xs text-primary">Explore internships &amp; hackathons →</p>
+                </Card>
+              </Link>
+
+              <Link to="/teams" className="block">
+                <Card className="h-full hover:border-primary/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium uppercase text-muted">Projects &amp; Teams</span>
+                    <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+                  </div>
+                  <p className="mt-2 font-serif text-xl font-semibold text-ink">
+                    {passport?.projects.length ?? 0} Projects
+                  </p>
+                  <p className="mt-1 text-xs text-primary">Collaborate &amp; find mentors →</p>
+                </Card>
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Link to="/projects" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                <FolderGit2 className="h-3.5 w-3.5 text-primary" /> My Projects
+              </Link>
+              <Link to="/placement" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                <Award className="h-3.5 w-3.5 text-primary" /> Placement Prep
+              </Link>
+              <Link to="/planner" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                <Calendar className="h-3.5 w-3.5 text-primary" /> Smart Planner
+              </Link>
+              <Link to="/mentorship" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1.5 font-medium text-ink hover:border-primary">
+                <Users className="h-3.5 w-3.5 text-primary" /> Peer Mentorship
+              </Link>
+            </div>
 
             <DisclaimerBadge text={analysis.disclaimer} />
           </>

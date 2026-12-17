@@ -1,3 +1,10 @@
+from app.models.achievements import (
+    AchievementDefinition,
+    PointTransaction,
+    UserAchievement,
+    UserPoints,
+    UserStreak,
+)
 from app.models.advanced_learning import (
     AssessmentSubmission,
     AssessmentTemplate,
@@ -22,6 +29,8 @@ from app.models.ecosystem import (
     GroupMembership,
     MentorProfile,
     MentorRelationship,
+    MentorSkill,
+    MentorshipFeedback,
     MentorshipSession,
     ModerationReport,
     PeerReview,
@@ -37,18 +46,46 @@ from app.models.governance import (
     UserAccessibilityPref,
 )
 from app.models.lab_and_placement import (
+    CodingPracticeLog,
+    CompanyProfile,
     InterviewPrompt,
+    InterviewRecord,
     JobApplication,
     LabProject,
+    PlacementAttempt,
+    PlacementQuestion,
+    PlacementQuestionSet,
+    PlacementResponse,
+    PreparationTask,
     ProjectSubmission,
     ResumeProfile,
 )
+from app.models.opportunities import (
+    Opportunity,
+    OpportunityApplication,
+    OpportunityBookmark,
+)
+from app.models.passport import (
+    Certificate,
+    PassportEvidence,
+    PassportSkill,
+    SkillPassport,
+)
 from app.models.roadmap import (
+    LearningGoal,
     LearningTask,
     ProgressHistory,
     RoadmapStage,
     RoadmapTask,
+    StudentEvent,
     StudentTask,
+    TaskCategory,
+)
+from app.models.student_projects import (
+    EvidenceReview,
+    ProjectEvidence,
+    ProjectSkill,
+    StudentProject,
 )
 from app.models.taxonomy import (
     Department,
@@ -59,6 +96,13 @@ from app.models.taxonomy import (
     Qualification,
     QualificationEquivalence,
     Specialization,
+)
+from app.models.teams import (
+    StudentTeam,
+    TeamJoinRequest,
+    TeamMember,
+    TeamSkill,
+    TeamTask,
 )
 from app.models.user import RevokedToken, StudentProfile, User
 
@@ -119,4 +163,38 @@ __all__ = [
     "EmailActionToken",
     "EmailOutbox",
     "SchedulerLease",
+    "SkillPassport",
+    "PassportSkill",
+    "Certificate",
+    "PassportEvidence",
+    "Opportunity",
+    "OpportunityBookmark",
+    "OpportunityApplication",
+    "StudentProject",
+    "ProjectSkill",
+    "ProjectEvidence",
+    "EvidenceReview",
+    "AchievementDefinition",
+    "UserAchievement",
+    "UserPoints",
+    "PointTransaction",
+    "UserStreak",
+    "PlacementQuestionSet",
+    "PlacementQuestion",
+    "PlacementAttempt",
+    "PlacementResponse",
+    "InterviewRecord",
+    "CodingPracticeLog",
+    "CompanyProfile",
+    "PreparationTask",
+    "TaskCategory",
+    "StudentEvent",
+    "LearningGoal",
+    "StudentTeam",
+    "TeamMember",
+    "TeamSkill",
+    "TeamJoinRequest",
+    "TeamTask",
+    "MentorSkill",
+    "MentorshipFeedback",
 ]

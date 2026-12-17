@@ -125,3 +125,163 @@ class InterviewPromptResponse(BaseModel):
     prompt: str
     guidance: str
     rubric_points: list[str]
+
+
+# --- Module 05: Placement Preparation Center Extensions ---
+
+class PlacementQuestionPublic(BaseModel):
+    id: UUID
+    order_index: int
+    topic: str
+    question: str
+    options: list[str]
+
+
+class PlacementQuestionSetSummary(BaseModel):
+    id: UUID
+    slug: str
+    title: str
+    category: str
+    difficulty: str
+    time_limit_minutes: int
+    question_count: int
+
+
+class PlacementQuestionSetDetail(PlacementQuestionSetSummary):
+    questions: list[PlacementQuestionPublic]
+
+
+class PlacementAttemptStartRequest(BaseModel):
+    set_id: UUID
+
+
+class PlacementAttemptAnswerItem(BaseModel):
+    question_id: UUID
+    answer: int = Field(..., ge=0, le=3)
+
+
+class PlacementAttemptSubmitRequest(BaseModel):
+    answers: list[PlacementAttemptAnswerItem] = Field(..., min_length=1, max_length=100)
+
+
+class PlacementQuestionFeedback(BaseModel):
+    question_id: UUID
+    order_index: int
+    topic: str
+    question: str
+    selected_answer: int
+    correct_answer: int
+    is_correct: bool
+    explanation: str
+
+
+class PlacementAttemptResponse(BaseModel):
+    id: UUID
+    set_id: UUID
+    set_title: str
+    category: str
+    difficulty: str
+    score: float | None
+    correct_count: int | None
+    total_questions: int
+    started_at: datetime
+    completed_at: datetime | None
+    feedback: list[PlacementQuestionFeedback] = Field(default_factory=list)
+
+
+class InterviewRecordCreateRequest(BaseModel):
+    company: str = Field(..., min_length=2, max_length=160)
+    role: str = Field(..., min_length=2, max_length=160)
+    interview_type: Literal["technical", "hr", "mock"] = "technical"
+    interview_date: date | None = None
+    outcome: str = Field(default="scheduled", max_length=32)
+    notes: str | None = Field(default=None, max_length=2000)
+    feedback: str | None = Field(default=None, max_length=2000)
+
+
+class InterviewRecordUpdateRequest(BaseModel):
+    outcome: str | None = Field(default=None, max_length=32)
+    notes: str | None = Field(default=None, max_length=2000)
+    feedback: str | None = Field(default=None, max_length=2000)
+    interview_date: date | None = None
+
+
+class InterviewRecordResponse(BaseModel):
+    id: UUID
+    company: str
+    role: str
+    interview_type: str
+    interview_date: date | None
+    outcome: str
+    notes: str | None
+    feedback: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class CodingPracticeCreateRequest(BaseModel):
+    platform: str = Field(..., min_length=2, max_length=60)
+    profile_url: HttpUrl | None = None
+    topic: str = Field(..., min_length=2, max_length=100)
+    problem_title: str = Field(..., min_length=2, max_length=200)
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+    status: Literal["solved", "attempted", "revisit"] = "solved"
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class CodingPracticeResponse(BaseModel):
+    id: UUID
+    platform: str
+    profile_url: str | None
+    topic: str
+    problem_title: str
+    difficulty: str
+    status: str
+    notes: str | None
+    solved_at: datetime
+
+
+class CompanyProfileResponse(BaseModel):
+    id: UUID
+    slug: str
+    name: str
+    industry: str
+    eligibility_criteria: str
+    selection_process: list[str]
+    prep_checklist: list[str]
+    target_roles: list[str]
+
+
+class PreparationTaskCreateRequest(BaseModel):
+    company_id: UUID | None = None
+    title: str = Field(..., min_length=2, max_length=200)
+    category: str = Field(default="general", max_length=48)
+    due_date: date | None = None
+
+
+class PreparationTaskUpdateRequest(BaseModel):
+    status: Literal["pending", "in_progress", "completed"] | None = None
+    due_date: date | None = None
+
+
+class PreparationTaskResponse(BaseModel):
+    id: UUID
+    company_id: UUID | None
+    title: str
+    category: str
+    status: str
+    due_date: date | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class PlacementAnalyticsResponse(BaseModel):
+    total_tests_completed: int
+    average_score: float
+    best_score: float
+    category_performance: list[dict]
+    topic_accuracy: list[dict]
+    coding_problems_solved: int
+    interviews_logged: int
+    prep_tasks_completed: int
+    prep_tasks_total: int

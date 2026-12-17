@@ -18,6 +18,7 @@ from app.schemas.quiz import (
     RecalculationDiffResponse,
     SkillQuizResponse,
 )
+from app.services.achievement_service import record_learning_activity
 from app.services.analysis_service import (
     record_recalculation_snapshot,
     run_gap_analysis_for_user,
@@ -176,6 +177,16 @@ def submit_skill_quiz(
 
     db.commit()
     db.refresh(attempt)
+
+    record_learning_activity(
+        db,
+        user_id=current_user.id,
+        points=25 if passed else 10,
+        reason=f"Completed {skill.name} quiz ({score_percent:.0f}%)",
+        reference_type="quiz_attempt",
+        reference_id=str(attempt.id),
+        idempotency_key=f"quiz:{attempt.id}",
+    )
 
     diff_resp = None
     if before is not None:

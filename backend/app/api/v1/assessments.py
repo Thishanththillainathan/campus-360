@@ -20,6 +20,7 @@ from app.schemas.advanced_learning import (
     AssessmentVerifyRequest,
 )
 from app.schemas.quiz import RecalculationDiffResponse
+from app.services.achievement_service import record_learning_activity
 from app.services.analysis_service import (
     record_recalculation_snapshot,
     run_gap_analysis_for_user,
@@ -135,6 +136,16 @@ def submit_advanced_assessment(
     )
     db.commit()
     db.refresh(sub)
+
+    record_learning_activity(
+        db,
+        user_id=current_user.id,
+        points=20,
+        reason=f"Submitted {tmpl.assessment_type} assessment for {skill.name}",
+        reference_type="assessment_submission",
+        reference_id=str(sub.id),
+        idempotency_key=f"assess_sub:{sub.id}",
+    )
 
     notify_assessment_submitted(
         db,
@@ -267,6 +278,17 @@ def verify_submission_by_instructor(
     )
     db.commit()
     db.refresh(sub)
+
+    if passed and student is not None:
+        record_learning_activity(
+            db,
+            user_id=student.id,
+            points=40,
+            reason=f"Verified {tmpl.assessment_type} assessment for {skill.name}",
+            reference_type="assessment_verified",
+            reference_id=str(sub.id),
+            idempotency_key=f"assess_ver:{sub.id}",
+        )
     if student is not None:
         notify_assessment_status(
             db,

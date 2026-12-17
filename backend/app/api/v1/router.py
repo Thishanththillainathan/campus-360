@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    achievements,
     analysis,
     analytics,
     assessments,
@@ -14,6 +15,9 @@ from app.api.v1 import (
     institutions,
     learning,
     mentors,
+    mentorship,
+    opportunities,
+    passport,
     placement,
     planner,
     preferences,
@@ -24,6 +28,7 @@ from app.api.v1 import (
     roadmap,
     skills,
     taxonomy,
+    teams,
 )
 
 api_router = APIRouter(prefix="/api/v1")
@@ -50,3 +55,8 @@ api_router.include_router(analytics.router)
 api_router.include_router(email_ops.router)
 api_router.include_router(progress.router)
 api_router.include_router(planner.router)
+api_router.include_router(passport.router)
+api_router.include_router(opportunities.router)
+api_router.include_router(achievements.router)
+api_router.include_router(teams.router)
+api_router.include_router(mentorship.router)
