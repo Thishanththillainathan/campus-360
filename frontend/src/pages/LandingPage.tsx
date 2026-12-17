@@ -98,6 +98,13 @@ export function LandingPage() {
           </div>
 
           <Card className="bg-surface lg:col-span-5">
+            <div className="mb-4 flex justify-center rounded-lg border border-border bg-white p-3">
+              <img
+                src="/campus360-banner.png"
+                alt="CAMPUS 360 — Learn, Plan, Grow"
+                className="max-h-40 w-auto object-contain"
+              />
+            </div>
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs uppercase tracking-wide text-muted">
                 Illustrative Example · Embedded Systems
